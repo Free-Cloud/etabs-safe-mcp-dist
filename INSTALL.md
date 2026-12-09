@@ -64,7 +64,8 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 | `ETABS_API_IDLE_MS` | 反射 OAPI 调用后的间隔，0～100 毫秒 | `10` |
 | `ETABS_ATTACH_CACHE` | ETABS 挂接结果按 PID 缓存；设为 `0`、`false` 或 `no` 关闭 | 开启 |
 | `PYTHONNET_SITE_DIR` | pythonnet 所在 site-packages 目录 | 自动补回用户级路径 |
-| `LOCALAPPDATA` | 显示表快照根目录，实际路径为 `%LOCALAPPDATA%/ETABS-MCP/snapshots` | 未设置时回退到用户主目录 |
+| `LOCALAPPDATA` | 显示表快照与更新检查缓存根目录（`%LOCALAPPDATA%/ETABS-MCP/`） | 未设置时回退到用户主目录 |
+| `ETABS_MCP_DISABLE_UPDATE_CHECK` | 设为 `1` / `true` 关闭后台新版本检查与随路提示 | 开启（每 24 小时检查一次公开 Release） |
 
 `ETABS_API_IDLE_MS` 只降低连续调用密度，不能抢占正在执行的长调用。快照目录不自动清理，单个 CSV 与最终快照各限 256 MiB。
 
@@ -97,7 +98,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 python -m pytest -q
 ```
 
-共 61 项。`tests/test_etabs_api_stdio.py` 通过真实 STDIO 子进程验证扩展入口，`tests/test_csi_execution_gc.py` 用假工具验证 OAPI 工作线程不因等待 CLR 终结器而阻塞；两者都只反射本机 ETABS 程序集，不调用活动模型，需要本机已安装 ETABS。
+共 65 项。`tests/test_etabs_api_stdio.py` 通过真实 STDIO 子进程验证扩展入口，`tests/test_csi_execution_gc.py` 用假工具验证 OAPI 工作线程不因等待 CLR 终结器而阻塞；两者都只反射本机 ETABS 程序集，不调用活动模型，需要本机已安装 ETABS。
 
 ## 常见问题
 

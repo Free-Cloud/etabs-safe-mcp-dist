@@ -99,6 +99,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 
 - **默认只读不解锁**：未锁定时 `etabs_get_results` 与 `etabs_get_drift_summary` 主动报错；解锁须单独授权。
 - **单线程串行与跨进程互斥**：通过 `Local\CodexCSI_ETABS` / `Local\CodexCSI_SAFE` 协调，锁忙立即报错；离线工具与接口签名查询跳过互斥锁。
+- **自动新版本提示**：服务启动时后台非阻塞检查本仓库最新 Release（每 24 小时缓存一次，断网静默跳过，纯只读无遥测）；有新版时在入口工具返回中随路附带 `update_notice`（设 `ETABS_MCP_DISABLE_UPDATE_CHECK=1` 可关闭）。
 - **常见安装问题**（如找不到 `ETABSv1.dll` / `SAFEv1.dll`、pythonnet 路径、重载服务）见 [INSTALL.md](INSTALL.md#常见问题)。
 
 ## 许可协议
