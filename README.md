@@ -8,6 +8,8 @@
 
 - [工作原理](#工作原理)
 - [快速开始与安装](#快速开始与安装)
+  - [方式一：一句话交给 Agent 自动安装（推荐）](#方式一一句话交给-agent-自动安装推荐)
+  - [方式二：手动安装](#方式二手动安装)
 - [基本工作流](#基本工作流)
 - [包含内容](#包含内容)
 - [安全边界与排障](#安全边界与排障)
@@ -24,7 +26,15 @@
 
 完整环境变量与分层验收步骤见 [INSTALL.md](INSTALL.md)。
 
-### 1. 下载二进制分发包
+### 方式一：一句话交给 Agent 自动安装（推荐）
+
+直接把下面这段话发给你的 AI Agent（Claude Code / Codex / Antigravity 等）：
+
+> 请帮我从 `https://github.com/Free-Cloud/etabs-safe-mcp-dist` 的最新 Release 下载对应本机 Python 版本的 `etabs-safe-mcp-pyd-cp312-win_amd64.zip`（需 Windows 64bit Python 3.12），解压到本地目录后安装 `etabs_mcp/requirements.txt` 与 `safe_mcp/requirements.txt` 依赖，将解压目录 `skills/` 下的全部技能安装到你的技能目录，并注册 `python -m etabs_mcp.server` 与 `python -m safe_mcp.server` 两个 MCP 服务（工作目录设为解压目录），最后按 `INSTALL.md` 验证安装。
+
+### 方式二：手动安装
+
+#### 1. 下载二进制分发包
 
 从本仓库 **Releases** 页面下载与本机 Python 版本匹配的 `.pyd` 压缩包并解压（当前构建目标：**Windows 64bit Python 3.12 / `cp312-win_amd64`**）：
 
@@ -32,7 +42,7 @@
 
 > 若你的本机 Python 版本不是 `3.12`（64bit），请先安装对应版本 Python 或在 Issues 中留言适配版本。
 
-### 2. 安装 Python 依赖
+#### 2. 安装 Python 依赖
 
 在解压后的目录（含 `etabs_mcp/`、`safe_mcp/`、`core/`）运行：
 
@@ -40,7 +50,7 @@
 python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 ```
 
-### 3. 注册 MCP 服务
+#### 3. 注册 MCP 服务
 
 在客户端（Claude Code、Codex、Antigravity / Gemini CLI 等）中注册以下两个 STDIO 服务（工作目录设为解压目录绝对路径）：
 
@@ -61,9 +71,9 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 }
 ```
 
-### 4. 安装技能目录
+#### 4. 安装技能目录
 
-将 `skills/` 下的三个目录完整复制到客户端技能目录（或直接发给 Agent 一句话：“请把解压目录 `skills/` 下的全部技能安装到你的技能目录，并注册 `etabs_mcp.server` 与 `safe_mcp.server`”）：
+将 `skills/` 下的三个目录完整复制到对应客户端的技能目录：
 
 - **Codex**：`~/.codex/skills/`
 - **Claude Code**：`~/.claude/skills/`
