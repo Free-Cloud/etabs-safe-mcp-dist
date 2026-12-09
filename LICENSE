@@ -1,0 +1,24 @@
+ETABS & SAFE MCP Distribution License
+
+Copyright (c) 2026 Free-Cloud. All rights reserved.
+
+1. Skills & Documentation (`skills/`, `README.md`, `INSTALL.md`)
+   The skill instructions, checklists, and documentation files in `skills/` and
+   Markdown documents are licensed under the MIT License: you may use, copy,
+   modify, and share them with attribution to Copyright (c) 2026 Free-Cloud.
+
+2. Compiled Binaries & Entrypoint Wrappers (`*.pyd`, thin `server.py` / `__init__.py`)
+   The compiled binary extensions (`*.pyd`) and thin launcher scripts are
+   provided free of charge for personal and internal engineering use only.
+   Source code ownership remains exclusively with Free-Cloud.
+   You may NOT:
+   - Decompile, disassemble, or reverse-engineer the compiled `.pyd` binaries;
+   - Redistribute, sublicense, repackage, or resell the compiled binaries
+     without prior written permission from the copyright holder.
+
+3. Disclaimer
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. Engineering results
+   and code-compliance determinations remain the sole responsibility of the
+   licensed structural engineer.

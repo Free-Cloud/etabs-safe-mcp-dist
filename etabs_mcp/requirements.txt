@@ -1,0 +1,5 @@
+mcp>=1.28,<2
+pythonnet>=3,<4
+pywin32>=311
+
+numpy

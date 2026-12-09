@@ -1,0 +1,11 @@
+interface:
+  display_name: "ETABS 模型工作流"
+  short_description: "核查构件设计超限与控制组合，定位施工不收敛和连接故障，核对模型参数、结果及 CAD 数据链"
+  default_prompt: "使用 $etabs-workflow 核对当前模型。构件设计超限时，逐项核实控制组合，在楼层平面标注超限项和适用的设计所需配筋率。施工不收敛时按日志定位、保持支承逐层隔离，并在已有授权与锁定限制内修复和验证原工况。"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "etabs_oapi"
+      description: "本机 ETABS OAPI 执行服务"
+policy:
+  allow_implicit_invocation: true

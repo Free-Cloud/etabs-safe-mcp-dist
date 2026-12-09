@@ -1,0 +1,112 @@
+# 安装
+
+更新时间：2026-12-08。
+
+复制给 Agent 的一句话：请把本仓库 `skills/` 下的全部技能安装到你的技能目录，并在本仓库根目录注册 `python -m etabs_mcp.server` 与 `python -m safe_mcp.server` 两个 MCP 服务。
+
+## 前提
+
+1. Windows，已安装 ETABS 和/或 CSI SAFE。ETABS 服务自动查找 C/D/G 盘的 18～25 安装路径；SAFE 自动查找 C/D/E/G 盘的 20～25 安装路径，其中 22、23 是已完成程序集契约验证的版本，其他版本会尝试兼容。
+2. Python 与结构软件位数一致。
+3. 在线读取需要软件已在桌面打开目标模型（ETABS 为 `.edb`，SAFE 为 `.fdb`）。离线工具不连接软件，只读磁盘文件。
+
+## 依赖
+
+在仓库根目录使用 Windows Python 安装两个服务的依赖：
+
+```powershell
+python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
+```
+
+| 服务 | 依赖 |
+|---|---|
+| ETABS MCP | `mcp>=1.28,<2`、`pythonnet>=3,<4`、`pywin32>=311`、`numpy` |
+| SAFE MCP | `mcp>=1.12,<2`、`pythonnet>=3.0,<4`、`pywin32>=306` |
+
+只使用其中一个服务时，单独安装对应文件即可。
+
+## MCP 注册
+
+两个服务都以 STDIO 方式运行，需要从本仓库导入模块。注册时把工作目录设为仓库根目录，命令使用同一 Python 解释器：
+
+| 服务 | 命令 | 参数 |
+|---|---|---|
+| ETABS | `python` | `-m etabs_mcp.server` |
+| SAFE | `python` | `-m safe_mcp.server` |
+
+多数客户端使用如下 JSON 结构，配置文件路径、字段名和服务名随客户端而异（Codex 使用 TOML），以目标客户端文档为准：
+
+```json
+{
+  "mcpServers": {
+    "etabs-oapi": {
+      "command": "python",
+      "args": ["-m", "etabs_mcp.server"],
+      "cwd": "<仓库绝对路径>"
+    },
+    "safe-oapi": {
+      "command": "python",
+      "args": ["-m", "safe_mcp.server"],
+      "cwd": "<仓库绝对路径>"
+    }
+  }
+}
+```
+
+客户端无法设置服务工作目录时，在该服务的环境里把仓库绝对路径加入 `PYTHONPATH`。
+
+## 环境变量
+
+| 变量 | 作用 | 默认 |
+|---|---|---|
+| `ETABS_INSTALL_DIR` | 含 `ETABSv1.dll` 的目录，非标准安装位置时必填 | 搜索 C/D/G 盘的 18～25 |
+| `SAFE_INSTALL_DIR` | 含 `SAFEv1.dll` 的目录，非标准安装位置时必填 | 搜索 C/D/E/G 盘的 20～25 |
+| `ETABS_API_IDLE_MS` | 反射 OAPI 调用后的间隔，0～100 毫秒 | `10` |
+| `ETABS_ATTACH_CACHE` | ETABS 挂接结果按 PID 缓存；设为 `0`、`false` 或 `no` 关闭 | 开启 |
+| `PYTHONNET_SITE_DIR` | pythonnet 所在 site-packages 目录 | 自动补回用户级路径 |
+| `LOCALAPPDATA` | 显示表快照根目录，实际路径为 `%LOCALAPPDATA%/ETABS-MCP/snapshots` | 未设置时回退到用户主目录 |
+
+`ETABS_API_IDLE_MS` 只降低连续调用密度，不能抢占正在执行的长调用。快照目录不自动清理，单个 CSV 与最终快照各限 256 MiB。
+
+## 技能安装
+
+把所需技能目录完整复制到目标客户端的技能目录，不要只复制单个文件：
+
+| 客户端 | 技能目录 |
+|---|---|
+| Codex | `~/.codex/skills/` |
+| Claude Code | `~/.claude/skills/` |
+
+仓库提供三个技能：`etabs-workflow`、`etabs-model-auditing`、`safe-workflow`。Codex 与 Claude 各自读取自己的技能目录和 MCP 注册，互不共享。技能更新后重新加载客户端。
+
+## 验证安装
+
+按三个层次分别确认，前一层通过不代表后一层可用：
+
+1. **注册**：重启或重新加载 MCP 客户端，查看工具目录，ETABS 应列出 77 个工具、SAFE 应列出 50 个。数量不符说明当前目录与该版本不一致（多半是旧服务进程）。
+2. **程序集加载**：`etabs_discover_api` 应返回 9 个工作流和 4 条保护规则，它不连接 ETABS；`etabs_search_api`、`etabs_describe_api` 会加载本机 ETABS 程序集，成功即说明 DLL 定位与反射可用。ETABS 的 STDIO 服务启动时就要定位 `ETABSv1.dll`，找不到会在启动阶段报错。
+3. **模型挂接**：`etabs_list_instances` / `safe_list_instances` 成功只验证运行对象表枚举；要确认挂接，用明确 PID 调用 `etabs_get_model_info` / `safe_get_model_info`，核对返回的模型路径、锁定状态和单位。
+
+## 重载
+
+修改源码或技能后必须重新加载 MCP 或重启客户端，旧服务进程不会自动更新。配置内容变化后，部分客户端的连接器信任状态会失效，需要在连接器管理页重新确认。
+
+## 测试
+
+```powershell
+python -m pytest -q
+```
+
+共 61 项。`tests/test_etabs_api_stdio.py` 通过真实 STDIO 子进程验证扩展入口，`tests/test_csi_execution_gc.py` 用假工具验证 OAPI 工作线程不因等待 CLR 终结器而阻塞；两者都只反射本机 ETABS 程序集，不调用活动模型，需要本机已安装 ETABS。
+
+## 常见问题
+
+| 现象 | 原因与处理 |
+|---|---|
+| 找不到 `ETABSv1.dll` / `SAFEv1.dll` | 安装位置非标准，设置 `ETABS_INSTALL_DIR` 或 `SAFE_INSTALL_DIR` 指向含该 DLL 的目录 |
+| 缺少 CLR / pythonnet 导入失败 | pythonnet 可能只装在用户级 site-packages，`core/csi_pythonnet.py` 的 `ensure_clr_importable()` 会自动补回；仍失败时设置 `PYTHONNET_SITE_DIR` |
+| “另一 MCP 服务正在访问该软件” | 另一个升级版 MCP 服务正在访问同一软件，等待其操作结束。该锁不约束旧进程、软件界面和其他脚本 |
+| “上一次 OAPI 操作仍在运行” | 取消或超时不代表求解已停止，等后台操作结束后再提交，不要重复提交 |
+| 工具目录仍是旧版 | 旧服务进程不会自动更新，重新加载 MCP 或重启客户端 |
+| 结果工具直接报错 | `etabs_get_results`、`etabs_get_drift_summary` 要求模型处于锁定状态；未锁定时不能确认现有结果有效，先核对锁定状态 |
+| 读表只拿到首段 | SAFE 读表把返回的 `next_offset` 传为 `offset` 继续翻页，末页 `next_offset` 为 `null`；每页是当时的重新导出，完整对照宜使用同一次导出 |
