@@ -2,6 +2,13 @@
 
 这是面向本机 Windows ETABS 的 STDIO MCP 服务。服务同时提供只读查询和受保护的模型写入能力。
 
+## 2026-12-10 更新
+
+新增离线 CAD–ETABS 联动模块 `etabs_mcp/cad_sync.py` 与两个纯离线 MCP 工具（`csi_access=False`，不挂接 ETABS、不占互斥锁），并在 `etabs_discover_api` 中新增工作流 `cad-wall-plan-sync`；同步新增独立技能 `skills/cad-etabs-sync`：
+
+- `etabs_export_story_wall_plan`：读取离线 `.e2k`/`.$et`（或同目录 `.edb` 对应文本），自动完成转角墙半厚合并、轴网筛选、尺寸标注、填充与构件统计表生成，调用本机 `accoreconsole.exe` 导出 AutoCAD 2013 DWG（支持通过 `ETABS_CAD_ACCORECONSOLE` 指定路径；未检测到或转换失败时自动降级输出 `.dxf`），默认写入源模型同目录。
+- `etabs_compare_cad_wall_plan`：只读复制 CAD 宿主图与可达网络外部参照到纯 ASCII 临时目录，递归展开多层嵌套 `XREF` 及 `SPATIAL_FILTER`（`XCLIP`）裁剪边界，按默认 `50 mm` 容差与默认去原图云线规则逐肢比对墙肢长度/墙厚及框架柱截面，输出分层叠图 DWG/DXF、预览 PNG 与差异报告 JSON。
+
 ## 2026-12-07 更新
 
 服务说明增加最近更新时间。`etabs-model-auditing` 技能的十板块提问、证据门槛与判定传导已同步；MCP 工具接口未变更。
@@ -34,7 +41,7 @@
 - `etabs_build_offline_story_metrics`：由已核验的二进制隔板位移证据、可选 `K_J` 质量证据及历史导出楼层力组装刚度比、剪重比和 P-Delta 诊断值。须明确重力工况与方向；尚非全量直接解析，不作规范判断。
 - `etabs_get_global_results_summary`：优先汇总已有计算快照的周期、质量参与率、位移角、位移比、层剪力及基底反力；可选位移证据与重力工况计算刚度比、剪重比和 P-Delta。只读文件，缺项显式返回，不自动解码研究或规范判定。
 
-配套 Skill 源码位于 `skills/etabs-workflow`，个人安装位置为 `~/.codex/skills/etabs-workflow`。技能指导完整模型工作流，具体规范结论仍需项目依据。已有工具保持兼容，不自动移除或隐藏。
+配套 Skill 源码位于 `skills/etabs-workflow` 与 `skills/cad-etabs-sync`，个人安装位置为 `~/.codex/skills/` 或 `~/.gemini/config/skills/`。技能指导完整模型工作流，具体规范结论仍需项目依据。已有工具保持兼容，不自动移除或隐藏。
 
 历史版本共67个工具（2026-09-14 实测 stdio 注册表核算；2026-10-22 已扩至73个）。历史工作流扩展依据与实机结果位于 `outputs/etabs_workflow_history_extension`。插层、梁转墙壳、施工阶段与SAFE交接已补入Skill的操作和验证合同，并未新增相应一键修改工具；不能把流程文档当作已实现的底层能力。
 

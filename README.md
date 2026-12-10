@@ -73,7 +73,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 
 #### 4. 安装技能目录
 
-将 `skills/` 下的三个目录完整复制到对应客户端的技能目录：
+将 `skills/` 下的四个目录完整复制到对应客户端的技能目录：
 
 - **Codex**：`~/.codex/skills/`
 - **Claude Code**：`~/.claude/skills/`
@@ -84,14 +84,16 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 1. **只读定标**：`etabs_list_instances` 选定 PID → `etabs_get_workflow_context` 一次固定路径、单位、锁定状态、楼层与工况。
 2. **整体指标**：已有导出目录用 `etabs_get_global_results_summary`；在线查周期/基底反力用 `etabs_get_results`，全量位移角极值用 `etabs_get_drift_summary`，组合依赖用 `etabs_get_combination_audit`。
 3. **多规范结构与防火校审**：按 `etabs-model-auditing` 执行，先查 [三规范横向总索引](skills/etabs-model-auditing/references/clause-map.md)，再只读对应分册（越南 / 欧标 / 美标）。
-4. **受控副本表编辑**：读取完整编辑定义与 `table_version` → 带 `expected_model_path` 与 `confirm_apply=true` 提交至副本 → 检查错误/警告并逐键回读 → 显式保存副本。
+4. **受控副本表编辑**：读取完整可编辑字段键、原记录与 `table_version` → 带 `expected_model_path` 与 `confirm_apply=true` 提交至副本 → 检查错误/警告并逐键回读 → 显式保存副本。
+5. **离线 CAD 墙柱平面导出与墙肢校对叠图**：配合 `cad-etabs-sync` 技能，基于离线 `.e2k`/`.$et` 调用 `etabs_export_story_wall_plan` 导出楼层墙柱/墙肢平面图 DWG（无 `accoreconsole.exe` 时自动降级 `.dxf`），或调用 `etabs_compare_cad_wall_plan` 展开含嵌套 XREF/`XCLIP` 的 CAD 图纸并按 50 mm 默认容差生成去云线叠图 DWG。
 
 ## 包含内容
 
-- **ETABS MCP（77 个工具 + 9 个内置中文工作流）**：模型身份、定义目录、对象属性、数据库表与快照、原生结果与核查、DLL 反射白名单、离线诊断与受控副本写入。详见 [etabs_mcp/README.md](etabs_mcp/README.md)。
+- **ETABS MCP（79 个工具 + 10 个内置中文工作流）**：模型身份、定义目录、对象属性、数据库表与快照、原生结果与核查、DLL 反射白名单、离线诊断、离线 CAD 导出校对与受控副本写入。详见 [etabs_mcp/README.md](etabs_mcp/README.md)。
 - **SAFE MCP（50 个工具）**：模型状态、定义目录、对象属性、分页显示表读取、板带创建与受控副本回写。详见 [safe_mcp/README.md](safe_mcp/README.md)。
-- **三项工程技能**：
+- **四项工程技能**：
   - [etabs-model-auditing](skills/etabs-model-auditing/)：十板块 78 项只读校审清单 + [三规范横向总索引](skills/etabs-model-auditing/references/clause-map.md) + [越南](skills/etabs-model-auditing/references/clauses-tcvn.md) / [欧标](skills/etabs-model-auditing/references/clauses-eurocode.md) / [美标](skills/etabs-model-auditing/references/clauses-aci-asce.md) 条文详册（均含结构消防防火条款）。
+  - [cad-etabs-sync](skills/cad-etabs-sync/)：离线 E2K/`.$et` 楼层墙柱/墙肢平面图 DWG 导出，以及含嵌套 XREF / 多级 `XCLIP` 裁剪的 CAD 墙肢长度校对与叠图对比 DWG 生成。
   - [etabs-workflow](skills/etabs-workflow/)：在线/离线数据提取、连接与收敛排障、构件超限核查与副本试算（19 份参考）。
   - [safe-workflow](skills/safe-workflow/)：SAFE 板面荷载、跨软件传力对账、板跨相对挠度与受控编辑。
 
@@ -100,6 +102,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 - **默认只读不解锁**：未锁定时 `etabs_get_results` 与 `etabs_get_drift_summary` 主动报错；解锁须单独授权。
 - **单线程串行与跨进程互斥**：通过 `Local\CodexCSI_ETABS` / `Local\CodexCSI_SAFE` 协调，锁忙立即报错；离线工具与接口签名查询跳过互斥锁。
 - **自动新版本提示**：服务启动时后台非阻塞检查本仓库最新 Release（每 24 小时缓存一次，断网静默跳过，纯只读无遥测）；有新版时在入口工具返回中随路附带 `update_notice`（设 `ETABS_MCP_DISABLE_UPDATE_CHECK=1` 可关闭）。
+- **AutoCAD Core Console 与 DXF 降级**：离线 CAD 工具自动扫描本机 `accoreconsole.exe`（可设 `ETABS_CAD_ACCORECONSOLE` 指定）；未检测到或转换失败时自动降级输出 `.dxf` 并标明 `fallback_reason`。
 - **常见安装问题**（如找不到 `ETABSv1.dll` / `SAFEv1.dll`、pythonnet 路径、重载服务）见 [INSTALL.md](INSTALL.md#常见问题)。
 
 ## 许可协议

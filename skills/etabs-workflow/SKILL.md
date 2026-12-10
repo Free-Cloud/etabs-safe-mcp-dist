@@ -36,7 +36,7 @@ description: 用于 ETABS 在线与离线只读操作、数据提取、求解与
 | 修改后计算验证 | 先核实目标模型、分析授权及锁定约束；核对同次日志、工况实际完成状态和目标结果。出现未运行项时追溯目标组合引用 |
 | 重算后检查梁柱、墙肢、墙连梁超限或完整楼层平面 | [设计结果覆盖、实际配筋率与控制组合](references/member-design-exceedance.md)；有上轮超限记录时附前后对比 |
 | 单个墙肢抗剪、设计高度偏大、实际边约束或支承 | 先用 `etabs_read_workflow(name='wall-pier-diagnosis')` 取只读取数步骤，再结合[墙肢详细诊断](references/member-design-exceedance.md#墙肢抗剪设计高度与支承)在当前模型只读核实 |
-| ETABS 与 CAD 图纸对应、截面差异、平面数据提取 | 阅读下方 ETABS—CAD 入口，先形成对应清单；按请求决定是否改图 |
+| ETABS 与 CAD 图纸对应、截面差异、平面数据提取 | 离线 E2K/`.$et` 墙柱平面图导出与含外参 CAD 墙肢长度校对叠图优先转用 `cad-etabs-sync`（或调用 `etabs_export_story_wall_plan` / `etabs_compare_cad_wall_plan`）；涉及联机取数、梁跨配筋或改图验收时阅读下方 ETABS—CAD 入口 |
 
 ## 选中构件分组与分析状态
 
