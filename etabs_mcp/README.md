@@ -2,6 +2,13 @@
 
 这是面向本机 Windows ETABS 的 STDIO MCP 服务。服务同时提供只读查询和受保护的模型写入能力。
 
+## 2026-12-16 更新
+
+已扩展至 **92 个 ETABS MCP 工具**与 **12 个内置中文工作流**：
+- **ETABS 23.3.1 原生离线构件取数与设计包络（6 个工具，须本机相邻 `ETABS_SAFE_SlabImporter` 与 ETABS 23.3.1 DLL）**：`etabs_export_native_strip_forces`、`etabs_export_native_member_design`（柱/梁/墙肢/连梁）、`etabs_export_native_pier_leg_forces`、`etabs_export_native_column_forces`、`etabs_export_native_beam_forces`、`etabs_export_native_spandrel_forces`。
+- **组合墙离线试算、PROKON 计算书与工程详图（3 个工具）**：`etabs_design_composite_pier_offline`、`etabs_generate_prokon_calcsheet`、`etabs_detail_composite_wall_offline`。
+- **离线 CAD 墙柱/楼板/梁平面导出与校对（共 6 个工具 + 3 个工作流）**：在 `etabs_export_story_wall_plan` / `etabs_compare_cad_wall_plan` 基础上新增 `etabs_export_story_slab_plan`、`etabs_compare_cad_slab_plan`、`etabs_export_story_beam_plan`、`etabs_compare_cad_beam_plan` 及 `cad-slab-plan-sync` / `cad-beam-plan-sync`，并升级 XREF/XCLIP 为标准 2D 仿射矩阵与 `XClip` WCS 路径。
+
 ## 2026-12-10 更新
 
 新增离线 CAD–ETABS 联动模块 `etabs_mcp/cad_sync.py` 与两个纯离线 MCP 工具（`csi_access=False`，不挂接 ETABS、不占互斥锁），并在 `etabs_discover_api` 中新增工作流 `cad-wall-plan-sync`；同步新增独立技能 `skills/cad-etabs-sync`：
@@ -43,7 +50,7 @@
 
 配套 Skill 源码位于 `skills/etabs-workflow` 与 `skills/cad-etabs-sync`，个人安装位置为 `~/.codex/skills/` 或 `~/.gemini/config/skills/`。技能指导完整模型工作流，具体规范结论仍需项目依据。已有工具保持兼容，不自动移除或隐藏。
 
-历史版本共67个工具（2026-09-14 实测 stdio 注册表核算；2026-10-22 已扩至73个）。历史工作流扩展依据与实机结果位于 `outputs/etabs_workflow_history_extension`。插层、梁转墙壳、施工阶段与SAFE交接已补入Skill的操作和验证合同，并未新增相应一键修改工具；不能把流程文档当作已实现的底层能力。
+当前版本共 **92 个工具**（历史版本：2026-09-14 为 67 个、2026-10-22 为 73 个、2026-12-10 为 79 个）。插层、梁转墙壳、施工阶段与 SAFE 交接已补入 Skill 的操作和验证合同，并未新增相应一键修改工具；不能把流程文档当作已实现的底层能力。
 
 - `etabs_list_instances`：列出已运行的 ETABS 实例和 PID。
 - `etabs_get_model_info`：读取模型路径、锁定状态和当前单位制。

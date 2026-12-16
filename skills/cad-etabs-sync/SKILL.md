@@ -1,22 +1,25 @@
 ---
 name: cad-etabs-sync
 description: >-
-  Offline ETABS (.e2k / .$et) and AutoCAD (.dwg / .dxf) wall/column plan
-  export and XREF-aware wall pier length auditing. Use when exporting a story
-  wall & column plan DWG from an offline ETABS model, auditing wall pier
-  lengths against a CAD drawing with nested XREFs and XCLIP boundaries, or
-  generating a clean color-coded overlay comparison DWG. Falls back
-  automatically to DXF if AutoCAD Core Console is unavailable.
+  Offline ETABS (.e2k / .$et) and AutoCAD (.dwg / .dxf) wall/column, slab, and
+  beam plan export and XREF/XCLIP-aware geometry auditing. Use when exporting a
+  story wall/column, slab thickness/opening, or beam plan DWG from an offline
+  ETABS model, auditing wall pier lengths, slab thicknesses/openings, or beam
+  locations/sections against a CAD drawing with nested XREFs and XCLIP
+  boundaries, or generating a clean color-coded overlay comparison DWG. Falls
+  back automatically to DXF if AutoCAD Core Console is unavailable.
 ---
 
-# CAD–ETABS 墙柱平面导出与墙肢校对联动 (`cad-etabs-sync`)
+# CAD–ETABS 墙柱/楼板/梁平面导出与图模校对联动 (`cad-etabs-sync`)
+
+更新时间：2026-12-16。
 
 ## Overview
 
-本技能聚焦 **ETABS 离线文本模型（`.e2k` / `.$et` 或同目录 `.edb` 对应文本）** 与 **AutoCAD 结构墙柱图纸（支持单图及多层嵌套 XREF + `XCLIP` 裁剪）** 的双向几何联动：
+本技能聚焦 **ETABS 离线文本模型（`.e2k` / `.$et` 或同目录 `.edb` 对应文本）** 与 **AutoCAD 结构墙柱/楼板/梁图纸（支持单图及多层嵌套 XREF + `XCLIP` 裁剪）** 的双向几何联动：
 
-1. **按楼层导出墙柱/墙肢平面图 DWG**：自动解析楼层标高、轴网、框架柱、垂直剪力墙（取顶节点 `soff=0` 并在转角按相邻墙半厚延伸合并）、墙壳连梁 Spandrel（虚线）与楼板轮廓，输出带轴网气泡、尺寸标注、剖面填充及构件统计表的 DWG（未检测到本机 `accoreconsole.exe` 时自动降级输出 `.dxf`，绝不改扩展名冒充 DWG）。默认写入源 E2K 同目录。
-2. **含嵌套 XREF / XCLIP 的 CAD 墙肢长度校对与叠图 DWG**：只读复制宿主图与网络共享 XREF 到本地纯 ASCII 临时目录，递归展开多层 `INSERT` 与 `ACAD_FILTER/SPATIAL_FILTER` 裁剪边界，按默认 **`50 mm` 容差**逐肢比对独立墙肢、组合/核心筒墙肢外包尺寸及框架柱截面，固定默认去掉原图云线/圈注（`include_revclouds=False`），输出分层叠图 DWG、差异报告 JSON 与预览 PNG。
+1. **按楼层导出墙柱、楼板、梁平面图 DWG**：自动解析楼层标高、轴网、框架柱、垂直剪力墙（取顶节点 `soff=0` 并在转角按相邻墙半厚延伸合并）、墙壳连梁 Spandrel、楼板厚度分区/开洞及双线梁宽与截面标注，输出带轴网气泡、尺寸标注、剖面填充及构件统计表的 DWG（未检测到本机 `accoreconsole.exe` 时自动降级输出 `.dxf`，绝不改扩展名冒充 DWG）。默认写入源 E2K 同目录（传入 `output_path` 可指定模型目录外路径）。
+2. **含嵌套 XREF / XCLIP 的 CAD 图模校对与叠图 DWG**：只读复制宿主图与网络共享 XREF 到本地纯 ASCII 临时目录，采用标准 2D 仿射矩阵与 `XClip` WCS 路径递归展开多层 `INSERT`（含非零插入点、旋转、缩放与反向裁剪 `SPATIAL_FILTER`），逐项比对墙肢长度/墙厚/柱截面、楼板厚度标注与开洞、以及梁位/梁宽/梁截面文字，固定默认去掉原图云线/圈注（`include_revclouds=False`），输出分层叠图 DWG、差异报告 JSON 与预览 PNG。
 
 ## Dependencies
 
@@ -27,12 +30,17 @@ description: >-
 
 ### 方式 A：直接调用 ETABS MCP 工具（推荐）
 
-先调用 `etabs_read_workflow(name="cad-wall-plan-sync")` 确认步骤，再直接调用纯离线工具（不挂接 ETABS 进程，无互斥锁冲突）：
+先调用 `etabs_read_workflow(name="cad-wall-plan-sync")` / `"cad-slab-plan-sync"` / `"cad-beam-plan-sync"` 确认步骤，再直接调用纯离线工具（不挂接 ETABS 进程，无互斥锁冲突）：
 
-1. **导出楼层墙柱平面图**：
+1. **墙柱平面导出与墙肢校对**：
    - `etabs_export_story_wall_plan(source_path="H:/模型/A.e2k", story="6F")`
-2. **校对 CAD 墙肢长度并出叠图 DWG**：
    - `etabs_compare_cad_wall_plan(source_path="H:/模型/A.e2k", story="6F", cad_path="D:/图纸/SX-A-WALL-05A.dwg", tolerance_mm=50.0)`
+2. **楼板厚度与开洞平面导出与校对**：
+   - `etabs_export_story_slab_plan(source_path="H:/模型/A.e2k", story="6F")`
+   - `etabs_compare_cad_slab_plan(source_path="H:/模型/A.e2k", story="6F", cad_path="D:/图纸/SX-A-SLAB-05A.dwg")`（省略 `slab_layers` 时默认覆盖 `["S-SLAB*", "S-OPEN*", "S-THIN", "S-NUMS", "*S-BDER"]` 全部 5 类图层，避免漏掉洞口/降板区）
+3. **梁位与梁截面平面导出与校对**：
+   - `etabs_export_story_beam_plan(source_path="H:/模型/A.e2k", story="6F")`
+   - `etabs_compare_cad_beam_plan(source_path="H:/模型/A.e2k", story="6F", cad_path="D:/图纸/SX-A-BEAM-05A.dwg", beam_layers=["S-BEAM*"])`
 
 ### 方式 B：离线 CLI 脚本（脱离 MCP 或批量脚本运行）
 
@@ -44,24 +52,36 @@ uv run skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py export-plan --source 
 
 ## Utility Scripts
 
-CLI 脚本位于 `scripts/cad_etabs_sync_cli.py`，所有子命令均默认将完整 JSON 结果写入文件，stdout 仅输出简短状态摘要与路径：
+CLI 脚本位于仓库路径 `skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py`（共 7 个子命令），所有子命令均默认将完整 JSON 结果写入文件，stdout 仅输出简短状态摘要与路径：
 
 1. **`export-plan`**：导出指定楼层墙柱/墙肢平面图 DWG（或自动降级 DXF）
    ```powershell
-   uv run scripts/cad_etabs_sync_cli.py export-plan --source "H:\model\A.e2k" --story "39MF" --dwg-out "" --output "export_39mf.json"
+   uv run skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py export-plan --source "H:\model\A.e2k" --story "39MF" --dwg-out "" --output "export_39mf.json"
    ```
    - `--dwg-out` 留空时默认写源 `.e2k` 同目录 `<模型名>_<楼层>_墙柱平面图.dwg`（0 根框架柱时自动命名为 `_墙肢平面图.dwg`）。
 
 2. **`compare-walls`**：校对 CAD（含 XREF/XCLIP）与 ETABS 楼层墙肢长度并输出叠图 DWG
    ```powershell
-   uv run scripts/cad_etabs_sync_cli.py compare-walls --source "H:\model\A.e2k" --story "6F" --cad "D:\SX-A-WALL-05A.dwg" --tolerance-mm 50 --wall-layers S-WALL --output "compare_6f.json"
+   uv run skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py compare-walls --source "H:\model\A.e2k" --story "6F" --cad "D:\SX-A-WALL-05A.dwg" --tolerance-mm 50 --wall-layers S-WALL --output "compare_6f.json"
    ```
    - 默认固定去掉原图 `G-Rvcd*` 修改云线与圈注；如需保留可加 `--include-revclouds`。
    - 可选 `--dx` / `--dy` 手动指定 CAD→ETABS 平移量（mm）；留空时自动基于独立墙柱中位数偏移配准，并在局部轴线极差 `> 100 mm` 时在结果 `warnings` 中标注。
 
-3. **`inspect-xrefs`**：仅只读检查 DWG 外部参照挂载树、XCLIP 裁剪与缺失路径
+3. **`export-slab` / `compare-slabs`**：导出楼板厚度分区与开洞平面图 DWG，或校对 CAD 楼板厚度标注与开洞
    ```powershell
-   uv run scripts/cad_etabs_sync_cli.py inspect-xrefs --cad "D:\SX-A-WALL-05A.dwg" --output "xref_tree.json"
+   uv run skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py export-slab --source "H:\model\A.e2k" --story "6F" --output "slab_6f.json"
+   uv run skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py compare-slabs --source "H:\model\A.e2k" --story "6F" --cad "D:\SX-A-SLAB-05A.dwg" --output "compare_slab_6f.json"
+   ```
+
+4. **`export-beam` / `compare-beams`**：导出梁平面布置图 DWG，或校对 CAD 梁位/梁宽与梁截面标注
+   ```powershell
+   uv run skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py export-beam --source "H:\model\A.e2k" --story "6F" --output "beam_6f.json"
+   uv run skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py compare-beams --source "H:\model\A.e2k" --story "6F" --cad "D:\SX-A-BEAM-05A.dwg" --output "compare_beam_6f.json"
+   ```
+
+5. **`inspect-xrefs`**：仅只读检查 DWG 外部参照挂载树、XCLIP 裁剪与缺失路径
+   ```powershell
+   uv run skills/cad-etabs-sync/scripts/cad_etabs_sync_cli.py inspect-xrefs --cad "D:\SX-A-WALL-05A.dwg" --output "xref_tree.json"
    ```
 
 ## Error Handling & Fallbacks

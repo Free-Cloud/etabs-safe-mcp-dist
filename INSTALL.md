@@ -1,6 +1,6 @@
 # 安装
 
-更新时间：2026-12-08。
+更新时间：2026-12-16。
 
 复制给 Agent 的一句话：请把本仓库 `skills/` 下的全部技能安装到你的技能目录，并在本仓库根目录注册 `python -m etabs_mcp.server` 与 `python -m safe_mcp.server` 两个 MCP 服务。
 
@@ -20,8 +20,10 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 
 | 服务 | 依赖 |
 |---|---|
-| ETABS MCP | `mcp>=1.28,<2`、`pythonnet>=3,<4`、`pywin32>=311`、`numpy` |
+| ETABS MCP | `mcp>=1.28,<2`、`pythonnet>=3,<4`、`pywin32>=311`、`numpy`、`ezdxf>=1.3`、`shapely>=2.0`、`matplotlib>=3.8`、`python-docx>=1.1` |
 | SAFE MCP | `mcp>=1.12,<2`、`pythonnet>=3.0,<4`、`pywin32>=306` |
+
+> **可选本机前提（仅 6 个 ETABS 23.3.1 原生离线导出工具）**：`etabs_export_native_strip_forces`、`etabs_export_native_member_design`、`etabs_export_native_pier_leg_forces`、`etabs_export_native_column_forces`、`etabs_export_native_beam_forces`、`etabs_export_native_spandrel_forces` 需要本机在仓库同级目录存在相邻项目 `ETABS_SAFE_SlabImporter/native_strip_forces.py` 及 ETABS 23.3.1 安装目录（可通过 `ETABS_INSTALL_DIR` 或工具参数 `lib_dir` 指定）；缺失时返回 `missing_prerequisite` 提示，不影响其余 86 个 ETABS 工具。
 
 只使用其中一个服务时，单独安装对应文件即可。
 
@@ -78,14 +80,14 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 | Codex | `~/.codex/skills/` |
 | Claude Code | `~/.claude/skills/` |
 
-仓库提供三个技能：`etabs-workflow`、`etabs-model-auditing`、`safe-workflow`。Codex 与 Claude 各自读取自己的技能目录和 MCP 注册，互不共享。技能更新后重新加载客户端。
+仓库提供四个技能：`etabs-workflow`、`etabs-model-auditing`、`cad-etabs-sync`、`safe-workflow`。Codex 与 Claude 各自读取自己的技能目录和 MCP 注册，互不共享。技能更新后重新加载客户端。
 
 ## 验证安装
 
 按三个层次分别确认，前一层通过不代表后一层可用：
 
-1. **注册**：重启或重新加载 MCP 客户端，查看工具目录，ETABS 应列出 77 个工具、SAFE 应列出 50 个。数量不符说明当前目录与该版本不一致（多半是旧服务进程）。
-2. **程序集加载**：`etabs_discover_api` 应返回 9 个工作流和 4 条保护规则，它不连接 ETABS；`etabs_search_api`、`etabs_describe_api` 会加载本机 ETABS 程序集，成功即说明 DLL 定位与反射可用。ETABS 的 STDIO 服务启动时就要定位 `ETABSv1.dll`，找不到会在启动阶段报错。
+1. **注册**：重启或重新加载 MCP 客户端，查看工具目录，ETABS 应列出 92 个工具、SAFE 应列出 50 个。数量不符说明当前目录与该版本不一致（多半是旧服务进程）。
+2. **程序集加载**：`etabs_discover_api` 应返回 12 个工作流和 4 条保护规则，它不连接 ETABS；`etabs_search_api`、`etabs_describe_api` 会加载本机 ETABS 程序集，成功即说明 DLL 定位与反射可用。ETABS 的 STDIO 服务启动时就要定位 `ETABSv1.dll`，找不到会在启动阶段报错。
 3. **模型挂接**：`etabs_list_instances` / `safe_list_instances` 成功只验证运行对象表枚举；要确认挂接，用明确 PID 调用 `etabs_get_model_info` / `safe_get_model_info`，核对返回的模型路径、锁定状态和单位。
 
 ## 重载
@@ -98,7 +100,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 python -m pytest -q
 ```
 
-共 65 项。`tests/test_etabs_api_stdio.py` 通过真实 STDIO 子进程验证扩展入口，`tests/test_csi_execution_gc.py` 用假工具验证 OAPI 工作线程不因等待 CLR 终结器而阻塞；两者都只反射本机 ETABS 程序集，不调用活动模型，需要本机已安装 ETABS。
+使用 `python -m pytest -q` 执行全量回归测试（含 130+ 测试用例，覆盖注册工具数量快照、原生构件解析、组合墙/PROKON 计算书、CAD 墙/板/梁与 XREF/XCLIP、STDIO 协议及 SAFE 服务）。`tests/test_etabs_api_stdio.py` 与 `tests/test_csi_execution_gc.py` 只反射本机 ETABS 程序集，不调用活动模型，需要本机已安装 ETABS。
 
 ## 常见问题
 

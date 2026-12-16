@@ -24,7 +24,7 @@
 
 第一阶不自动等于第一平动模态；结合质量参与率识别方向。质量参与率、位移比的规范限值需从项目规范获取，不在本技能中预置。
 
-楼层内力、节点反力、墙肢与楼板结果仍通过 `etabs_list_database_tables(contains=...)` 和 `etabs_get_database_table` 按真实表键读取。该显示表接口目前不接受显式工况参数，必须记录当前筛选已知/未知的状态；不能宣称原生结果工具的临时选择同步影响了显示表。
+在线模式下，楼层内力、节点反力、墙肢与楼板结果仍通过 `etabs_list_database_tables(contains=...)` 和 `etabs_get_database_table` 按真实表键读取；该显示表接口目前不接受显式工况参数，必须记录当前筛选已知/未知的状态，不能宣称原生结果工具的临时选择同步影响了显示表。若在 ETABS 23.3.1 环境下走纯离线原生取数（本机相邻存在 `ETABS_SAFE_SlabImporter`），可使用 `etabs_export_native_strip_forces`、`etabs_export_native_member_design`、`etabs_export_native_pier_leg_forces`、`etabs_export_native_column_forces`、`etabs_export_native_beam_forces`、`etabs_export_native_spandrel_forces` 直接按显式工况或原生组合导出，均报告 `freshness=unknown`。
 
 需要完整位移角极值时，改用 `etabs_get_drift_summary`，不必反复分页。需要组合依赖及谱工况实际调用关系时，分别使用 `etabs_get_combination_audit` 和 `etabs_get_spectrum_inputs`；详见对应主题参考。
 

@@ -1,6 +1,6 @@
 # etabs-model-auditing
 
-更新时间：2026-12-09。
+更新时间：2026-12-16。
 
 覆盖 01–10 板块 78 项只读校审清单，内置 [三规范横向总索引](references/clause-map.md) 与 [越南规范](references/clauses-tcvn.md) / [欧洲规范](references/clauses-eurocode.md) / [美标](references/clauses-aci-asce.md) 三套分册（均含结构消防防火条款与本仓库 MCP 取数入口）。
 

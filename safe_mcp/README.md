@@ -1,10 +1,12 @@
 # SAFE OAPI MCP
 
+2026-12-16：修复 `safe_get_database_table` 在 `offset > 0` 末页时 `truncated` 误报为 `true` 的问题（改为 `end < total_count`，与 `next_offset` 严格一致），并同步更新 `safe-workflow` 技能补充板带创建与写入工具路由。
+
 2026-12-07：服务说明增加最近更新时间；工具与接口未变更。
 
 2026-09-11：显示表改用临时 CSV 文件逐行读取，仅保留请求行数；拒绝重复表头及字段数不一致的输入。桌面句柄成对管理，工具在串行工作线程执行，并通过 Windows 命名互斥锁协调升级版 SAFE MCP 进程。取消等待不代表 SAFE 操作已停止，后台操作结束前拒绝重复提交。SAFE 内部导出阶段的内存仍由 SAFE 管理。更新后需重新加载 MCP。
 
-通过 Windows Running Object Table 挂接当前正在运行的 CSI SAFE，并向 Codex 提供 50 个 MCP 工具。核心工具包括：
+通过 Windows Running Object Table 挂接当前正在运行的 CSI SAFE，并向 MCP 客户端提供 50 个 MCP 工具。核心工具包括：
 
 - `safe_list_instances`
 - `safe_get_model_info`

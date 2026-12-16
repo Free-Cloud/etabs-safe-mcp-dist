@@ -17,6 +17,10 @@
 
 ## 工作原理
 
+![ETABS & SAFE MCP 系统架构总览](docs/architecture.png)
+
+> 矢量原图见 [docs/architecture.svg](docs/architecture.svg)。
+
 1. **先定身份，再取证据**：通过 Windows 运行对象表（ROT）挂接桌面已打开的 ETABS / SAFE 实例，固定 PID、完整路径、单位制、锁定状态与工况状态；不自动启动或关闭软件。
 2. **零侵入与离线优先**：已有导出目录直接走纯离线汇总；在线大表采一次快照后离线翻页；原生极值扫描后自动恢复临时筛选。
 3. **单体系锁定，防规范混用**：审查时先在 `01.04` 锁定项目唯一采用的规范体系（越南 TCVN/QCVN、欧洲规范 Eurocode 或美标 ACI/ASCE/IBC，均含结构消防防火条款），只读对应分册，杜绝跨规范混用条号与限值。
@@ -85,17 +89,18 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 2. **整体指标**：已有导出目录用 `etabs_get_global_results_summary`；在线查周期/基底反力用 `etabs_get_results`，全量位移角极值用 `etabs_get_drift_summary`，组合依赖用 `etabs_get_combination_audit`。
 3. **多规范结构与防火校审**：按 `etabs-model-auditing` 执行，先查 [三规范横向总索引](skills/etabs-model-auditing/references/clause-map.md)，再只读对应分册（越南 / 欧标 / 美标）。
 4. **受控副本表编辑**：读取完整可编辑字段键、原记录与 `table_version` → 带 `expected_model_path` 与 `confirm_apply=true` 提交至副本 → 检查错误/警告并逐键回读 → 显式保存副本。
-5. **离线 CAD 墙柱平面导出与墙肢校对叠图**：配合 `cad-etabs-sync` 技能，基于离线 `.e2k`/`.$et` 调用 `etabs_export_story_wall_plan` 导出楼层墙柱/墙肢平面图 DWG（无 `accoreconsole.exe` 时自动降级 `.dxf`），或调用 `etabs_compare_cad_wall_plan` 展开含嵌套 XREF/`XCLIP` 的 CAD 图纸并按 50 mm 默认容差生成去云线叠图 DWG。
+5. **离线 CAD 墙柱/楼板/梁平面导出与校对叠图**：配合 `cad-etabs-sync` 技能，基于离线 `.e2k`/`.$et` 调用 `etabs_export_story_wall/slab/beam_plan` 导出楼层平面图 DWG（无 `accoreconsole.exe` 时自动降级 `.dxf`），或调用 `etabs_compare_cad_wall/slab/beam_plan` 展开含嵌套 XREF/`XCLIP` 的 CAD 图纸生成去云线叠图 DWG。
+6. **离线原生构件取数与组合墙闭环试配**：本机存在相邻 `ETABS_SAFE_SlabImporter` 与 ETABS 23.3.1 DLL 时，可纯离线导出板带、柱/梁/墙肢/连梁内力与设计包络；组合墙试算、PROKON GenCol 纤维 PMM 计算书与工程详图由 `etabs_design_composite_pier_offline`、`etabs_generate_prokon_calcsheet`、`etabs_detail_composite_wall_offline` 提供。
 
 ## 包含内容
 
-- **ETABS MCP（79 个工具 + 10 个内置中文工作流）**：模型身份、定义目录、对象属性、数据库表与快照、原生结果与核查、DLL 反射白名单、离线诊断、离线 CAD 导出校对与受控副本写入。详见 [etabs_mcp/README.md](etabs_mcp/README.md)。
+- **ETABS MCP（92 个工具 + 12 个内置中文工作流）**：模型身份、定义目录、对象属性、数据库表与快照、原生结果与核查、DLL 反射白名单、离线诊断、ETABS 23.3.1 原生离线构件取数（6 个可选本机前提工具）、组合墙试算/PROKON 计算书/工程详图（3 个工具）、离线 CAD 墙/板/梁导出校对（6 个工具）与受控副本写入。详见 [etabs_mcp/README.md](etabs_mcp/README.md)。
 - **SAFE MCP（50 个工具）**：模型状态、定义目录、对象属性、分页显示表读取、板带创建与受控副本回写。详见 [safe_mcp/README.md](safe_mcp/README.md)。
 - **四项工程技能**：
   - [etabs-model-auditing](skills/etabs-model-auditing/)：十板块 78 项只读校审清单 + [三规范横向总索引](skills/etabs-model-auditing/references/clause-map.md) + [越南](skills/etabs-model-auditing/references/clauses-tcvn.md) / [欧标](skills/etabs-model-auditing/references/clauses-eurocode.md) / [美标](skills/etabs-model-auditing/references/clauses-aci-asce.md) 条文详册（均含结构消防防火条款）。
-  - [cad-etabs-sync](skills/cad-etabs-sync/)：离线 E2K/`.$et` 楼层墙柱/墙肢平面图 DWG 导出，以及含嵌套 XREF / 多级 `XCLIP` 裁剪的 CAD 墙肢长度校对与叠图对比 DWG 生成。
-  - [etabs-workflow](skills/etabs-workflow/)：在线/离线数据提取、连接与收敛排障、构件超限核查与副本试算（19 份参考）。
-  - [safe-workflow](skills/safe-workflow/)：SAFE 板面荷载、跨软件传力对账、板跨相对挠度与受控编辑。
+  - [cad-etabs-sync](skills/cad-etabs-sync/)：离线 E2K/`.$et` 楼层墙柱、楼板与梁平面图 DWG 导出，以及含嵌套 XREF / 多级 `XCLIP` 裁剪的 CAD 图模校对与叠图对比 DWG 生成。
+  - [etabs-workflow](skills/etabs-workflow/)：在线/离线数据提取、连接与收敛排障、构件超限核查、原生构件取数/组合墙闭环与副本试算（19 份参考）。
+  - [safe-workflow](skills/safe-workflow/)：SAFE 板面荷载、跨软件传力对账、板跨相对挠度、板带创建与受控编辑。
 
 ## 安全边界与排障
 

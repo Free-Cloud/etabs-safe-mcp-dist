@@ -46,6 +46,15 @@
 
 若用户已提供完整、有来源且归一kN/m的输入JSON，直接使用 `etabs_calculate_offline_metrics`。零分母返回未定义，不能补零；最大节点漂移不能替代未经确认的楼层代表位移。
 
+## ETABS 23.3.1 原生离线构件内力与设计包络
+
+本机相邻安装 `ETABS_SAFE_SlabImporter` 与 ETABS 23.3.1 DLL（可通过 `ETABS_INSTALL_DIR` 或 `lib_dir` 指定）时，优先使用以下纯离线原生工具（自动隔离只读副本，输出须在模型目录外，恒返回 `freshness=unknown`）：
+
+- 板带内力：`etabs_export_native_strip_forces`（支持逐站有符号内力或 SlabProcessor 1000 mm 包络）。
+- 柱/梁/墙肢/连梁设计包络：`etabs_export_native_member_design`（导出 ZIP 含 `columns`/`column_stations`/`beams`/`beam_stations`/`pier_ends`/`pier_legs`/`spandrels`，未完成构件不输出零配筋）。
+- 柱/梁截面六分量内力：`etabs_export_native_column_forces`、`etabs_export_native_beam_forces`（`RD=0, 0.5, 1.0`，支持单工况、单/多组合及 `combos=['@all']`，支持显式 `apply_llrf=True, llrf=...`）。
+- 组合墙墙段与水平连梁六分量内力：`etabs_export_native_pier_leg_forces`（可选 `whole_pier_csv`）、`etabs_export_native_spandrel_forces`（支持壳/杆/混合水平连梁，支持按 `WallOverwrite`/`SpandrelOverwrite` 缓存 `LLRF` 折减）。
+
 ## 新解析的边界
 
 K_G、K_I、K_E的自由度映射已在历史单模型样本上完成位移验证，可恢复内部方程位移，但尚未完成矩阵及内力解码。该样本中 TC 仅 5 个节点参与的刚性平面约束不能代表整层半刚性隔板。壳荷载记录须保留重复项及符号：膜单元荷载可能转移，重叠对象可能累加荷载，不能把缺项补回原板或将重复值减半。

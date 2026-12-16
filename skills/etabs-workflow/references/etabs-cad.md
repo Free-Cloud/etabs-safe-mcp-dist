@@ -3,7 +3,7 @@
 适用于模型与结构图纸的构件对应、截面核对、梁板墙平面数据提取及已授权改图。先区分用户要的是“图表对应”“几何核对”“生成图纸”还是“修改模型/图纸”；对应清单本身不授予写回源文件的权限。
 
 能力边界与分工：
-- **离线墙柱平面 DWG 导出与 CAD 墙肢校对叠图**：已通过 `cad-etabs-sync` 技能及离线 MCP 工具 `etabs_export_story_wall_plan`、`etabs_compare_cad_wall_plan` 提供支持（支持从 `.e2k`/`.$et` 自动合并墙角输出带轴网/标注/填充/统计表的 DWG，无 Core Console 时自动降级 DXF；支持含嵌套 XREF 与多级 `XCLIP` 的 CAD 墙肢逐肢校对与去云线叠图 DWG）。遇到纯离线墙柱平面导出或图模墙肢校对需求时，**优先交由 `cad-etabs-sync` 执行**。
+- **离线墙柱/楼板/梁平面 DWG 导出与 CAD 校对叠图**：已通过 `cad-etabs-sync` 技能及 6 个离线 MCP 工具（`etabs_export_story_wall_plan`、`etabs_compare_cad_wall_plan`、`etabs_export_story_slab_plan`、`etabs_compare_cad_slab_plan`、`etabs_export_story_beam_plan`、`etabs_compare_cad_beam_plan`）提供支持（从 `.e2k`/`.$et` 导出带轴网/标注/填充/统计表的 DWG，无 Core Console 时自动降级 DXF；支持含嵌套 XREF 与多级 `XCLIP` 的 CAD 校对与去云线叠图 DWG）。遇到纯离线墙/板/梁几何平面导出或图模校对需求时，**优先交由 `cad-etabs-sync` 执行**。
 - **联机表读取与非墙柱（如梁跨配筋/DCE）改图**：本参考文件聚焦需联机读取 ETABS 实时表、梁跨配筋表对账及原图编辑验收；仍无“从运行中 EDB 一键导出全套施工配筋图”的接口，不得凭模型截面猜测配筋，也不得将 DXF 改扩展名冒充 DWG。
 
 ## 选择任务范围
@@ -12,7 +12,7 @@
 |---|---|---|
 | 只考虑图表对应 | 独立对应清单、候选项、未匹配项 | 保留原表及源 DWG；同名、跨序候选不宣称几何已确认 |
 | 模型与 CAD 截面核对 | 对象级截面差异和定位图 | 核实楼层、坐标与端点，列明哪份资料是修改依据 |
-| 请求从 ETABS 导出 CAD 平面 | 先说明无现成一键导出 DWG 工具；按确认交付楼层几何与对象映射清单，或以 ETABS 原生导出、另写 DXF 几何示意替代 | 模型几何、简化示意和施工配筋内容分清；不可从截面猜配筋，DXF 不得改扩展名冒充 DWG |
+| 请求从 ETABS 导出 CAD 平面 | 离线几何平面（墙柱/楼板/梁）优先用 `cad-etabs-sync` 的 `etabs_export_story_wall/slab/beam_plan`；若用户要求带施工配筋的一键出图，须先说明仅支持几何平面导出、不支持直接输出施工配筋图 | 模型几何、简化示意和施工配筋内容分清；不可从截面猜配筋，DXF 不得改扩展名冒充 DWG |
 | 按模型改图 | 已授权范围的改图成果、变更清单、原生读回 | 原图保留方式服从本次明确要求，存疑对象跳过并列出 |
 | 根据 CAD 修正 ETABS | 先形成对象、字段、原值、新值及依据 | 继续遵守入口文件的不解锁约束；不得由二维图自动生成三维连接 |
 | DCE/DBIM 梁表、内力或配筋出图 | 按数据链定位证据与缺口 | 读取 [DCE/DBIM 数据链](dce-cad-bridge.md) |
