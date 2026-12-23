@@ -1,27 +1,24 @@
 ---
 name: safe-workflow
-description: 核查 CSI SAFE 楼板面荷载、ETABS 导入后的传力与支承、板跨相对挠度及数据库表编辑；用于 SAFE 模型审阅、板带核对和对照计算结果。
+description: CSI SAFE 模型快查、ETABS 导入后的荷载与支承对账、转换层传力、冲切、板带与相对挠度，以及授权的 SAFE 表编辑、创建板带和副本验收。ETABS 源端取数用 etabs-workflow。
 ---
 
 # SAFE 模型工作流
 
-更新时间：2026-12-16。
+默认只读、离线优先。先查用户提供的导出、报告和同一 FDB、同计算状态的已有快照，核对版本、单位、工况、步骤、时间和筛选；不假定能离线直读 FDB。缺项列明范围和原因，提示核对最新修改与结果是否已保存，先问是否在线补查，不自动联机。快速预览只给已核实范围，空表不当零，样本不作全量结论。
 
-用当前会话实际可用的 SAFE MCP（共 50 个工具）。先调用 `safe_list_instances` 和 `safe_get_model_info`，记录目标 PID、完整 FDB 路径、单位和锁定状态。结果任务再用 `safe_get_analysis_status` 确认指定工况；目录、对象与属性核查按需调用 `safe_list_*`、`safe_get_*` 与 `safe_get_selected_objects`。记录实际获取来源，包括 MCP 在线表、旧导出和当前工程计算。
+仅明确在线、实时选集/状态或授权操作时，用 `safe_list_instances`、`safe_get_model_info` 固定 PID、完整 FDB 路径、单位和锁定状态；结果查 `safe_get_analysis_status`。已知接口直接用，按需选 `safe_list_*`、`safe_get_*`、`safe_get_selected_objects`。读表用实际表键，`safe_get_database_table` 传 `pid`、`expected_model_path`，按 `next_offset` 读至空并核对字段、`row_count`。每页重新导出，保持筛选、模型和结果不变；重复审阅复用同次完整导出。
 
-## 导入与板面荷载
+## 按问题取证
 
-- 查源 ETABS 的实际楼层、荷载模式和对象分配，用坐标及范围对应 SAFE 板块。按当前表目录读取 `Area Load Assignments - Uniform` 等实际分配表，逐板核对模式、方向、单位、荷载值和面积。补值时区分源模型实值与按用途推定项，核对输入、总量、反力与支承作用。
-- 按验算目的选导出内容。本层重力查楼层自身荷载，上部柱墙终止或错位的转换层查上部传力，比较支承随动时查柱墙变形及其对应 ETABS 工况。导出后在 SAFE 回查实际荷载和支承位移。配筋验算需核实承载能力组合，挠度验算需核实服务性工况或组合及长期影响设定。
-- `safe_get_database_table` 传 `pid` 和当前 `expected_model_path`。用 `next_offset` 续读至空值，核对 `row_count`、字段和返回记录。每页重新导出，期间固定软件筛选、模型和分析结果。大表需重复审阅时，优先使用同一次完整导出，保留路径、单位和时间。
+- **导入与面荷载**：以 `etabs-workflow` 的源端清单为基准，按坐标、标高和板块范围映射。区分本层重力、上部传力及支承随动；逐板核对 `Area Load Assignments - Uniform`、荷载集及实际指派、模式、方向、单位、数值和面积。源值与推定补值分列，查总量、反力、支承位移及自重遗漏或重复。墙显示为线时查实际类型、截面、支承、刚度及荷载，不能凭外观判错。
+- **设计与冲切**：分别查组合定义、显示选择与设计选用；配筋核 ULS，挠度核 SLS 与长期设置。板带、梁设计、有限元配筋先核对象与口径，不直接叠加。冲切空表查支承适用性、对象和设置，不为出数将主模型墙支承改为点支承。获准等效对照仅用独立副本，复核反力重分配；未覆盖的局部传力、构造和锚固列待核。
+- **相对挠度**：固定工况/组合、方向、平面截线和跨端支座。按跨度和边界求支承基线，若采用两端位移线性插值须明示假定。分列绝对位移、支承随动与相对挠度，核短长期、开裂、徐变、收缩及限值；支座或位置改变先核可比性，缺证不判合格。
 
-## 挠度与支承
+## 授权修改与验收
 
-- 比较前固定工况或组合、变形方向、实际平面位置及同一条截线。记录跨端支承位移，按该跨度与边界条件求取截线上相对位移，再与适用限值比较。若沿直线跨按两端位移线性插值得到支承基线，写明该假定。平面与两端支座位置变化时，先核实可比性。
-- 同时保留绝对位移、支承随动及相对挠度。标注短期或长期口径以及开裂、徐变、收缩的实际建模情况。缺少限值、支承或对应工况时给出已取得数据和待核验项。
+两项写入均在修改前**自动在原目录另存不重名的 `.fdb` 工作副本并解锁副本，只改副本，修改后不自动保存**。原模型及已有分析结果不改。先确认授权涵盖另存及解锁副本；要求原位或保持副本锁定时停止写入，给只读差异。不预先解锁原件。均传 `pid` 与当前 `expected_model_path`。
 
-## 板带创建、编辑与回读
-
-- **板带创建**：使用 `safe_create_design_strips`（须显式传入 `expected_model_path`、`pid` 与 `confirm_create=true`），创建前核对楼板范围、层别（A/B 向）、起点/终点坐标与设计宽度，创建后用数据库表回读核验板带线段与宽度。
-- **表编辑与受控写入**：已授权的数据库表编辑调用 `safe_apply_database_table_edit`（须使用当前编辑字段键、版本和完整数据；显示表可能截断或使用不同列名）。保留未授权改变的原记录，核对组合成员、对象键、板带线段与板块位置。另存副本用 `safe_save_model`，解锁用 `safe_unlock_model`（显式 `confirm_unlock=true`），运行分析用 `safe_run_analysis`（显式 `confirm_run=true`）；若用户要求保持副本锁定，先完成只读差异表。
-- 核查 `applied`、`fatal_errors`、`error_messages`、`warning_messages`、`import_log`，逐对象读回差异。保存、分析状态和同工况结果分别验收。工具报错或取消后先读当前模型和操作状态，确认副本是否已经切换。
+- `safe_apply_database_table_edit(confirm_apply=true)`：用读回的 `table_version`、真实编辑键和完整数据，保留非目标记录；不用截断显示表回写。检查 `applied`、`fatal_errors`、`error_messages`、`warning_messages`、`import_log`，回读对象键、组合成员及板块位置。
+- `safe_create_design_strips(confirm_create=true)`：核板范围、名称、`layer`（A/B/Other）、`auto_widen`；单段或多段按起终点对象、坐标、连续性和当前长度单位核起终左右四宽。创建后逐段读表核线位、方向与宽度。
+- 成功、报错或取消都先确认实际副本路径和操作状态，后续重新绑定。获准后另用 `safe_save_model` 保存修改；单独解锁用 `safe_unlock_model(confirm_unlock=true)`，重算用 `safe_run_analysis(confirm_run=true)`，均需对应授权。分别报告读回、落盘、分析状态及同工况新结果。

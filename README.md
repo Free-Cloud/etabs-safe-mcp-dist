@@ -1,8 +1,10 @@
-# ETABS 与 SAFE MCP（二进制分发版）
+# ETABS 与 SAFE MCP（二进制分发版） · V1.3.0
+
+[更新日志与接口迁移](CHANGELOG.md) · 本版统一分组编辑，支持按工况和施工阶段追溯组用途。安装时请核对压缩包版本，旧版服务不含新接口。
 
 面向 Windows 桌面端 CSI ETABS 与 CSI SAFE 的工程级 MCP 工具集与结构审查技能库，让 AI Agent 在默认只读、可追溯、防误解锁的安全边界内完成模型取数、整体指标核算、跨软件传力对账与多规范结构/防火校审。
 
-> **分发说明**：本分发版以预编译 `.pyd` 形式提供核心 MCP 服务，同时完整公开 `skills/` 技能与三规范（含结构消防防火）对照文档。许可边界见 [LICENSE](LICENSE)。
+> **分发说明**：本分发版以预编译 `.pyd` 形式提供核心 MCP 服务，同时提供白名单内的正式技能与三规范（含结构消防防火）对照文档。许可边界见 [LICENSE](LICENSE)。
 
 ## 目录
 
@@ -21,8 +23,8 @@
 
 > 矢量原图见 [docs/architecture.svg](docs/architecture.svg)。
 
-1. **先定身份，再取证据**：通过 Windows 运行对象表（ROT）挂接桌面已打开的 ETABS / SAFE 实例，固定 PID、完整路径、单位制、锁定状态与工况状态；不自动启动或关闭软件。
-2. **零侵入与离线优先**：已有导出目录直接走纯离线汇总；在线大表采一次快照后离线翻页；原生极值扫描后自动恢复临时筛选。
+1. **ETABS 默认离线**：查模型、伴随文件与同源快照。缺项时提示核对最新修改是否已保存，询问是否在线补查，不自动联机。指定工况不存在时不自动替换。
+2. **在线先定身份**：获准后通过运行对象表挂接，固定 PID、完整路径、单位、锁定状态与工况状态。大表采一次快照后离线翻页，原生极值扫描后恢复临时筛选。SAFE 独立使用在线通道。
 3. **单体系锁定，防规范混用**：审查时先在 `01.04` 锁定项目唯一采用的规范体系（越南 TCVN/QCVN、欧洲规范 Eurocode 或美标 ACI/ASCE/IBC，均含结构消防防火条款），只读对应分册，杜绝跨规范混用条号与限值。
 4. **默认只读，受控副本写入**：所有写操作均需显式确认与完整路径校验；数据库表修改前自动预检并在原目录另存 `_修改副本`，原模型与已有分析结果保持只读。
 
@@ -34,7 +36,7 @@
 
 直接把下面这段话发给你的 AI Agent（Claude Code / Codex / Antigravity 等）：
 
-> 请帮我从 `https://github.com/Free-Cloud/etabs-safe-mcp-dist` 的最新 Release 下载对应本机 Python 版本的 `etabs-safe-mcp-pyd-cp312-win_amd64.zip`（需 Windows 64bit Python 3.12），解压到本地目录后安装 `etabs_mcp/requirements.txt` 与 `safe_mcp/requirements.txt` 依赖，将解压目录 `skills/` 下的全部技能安装到你的技能目录，并注册 `python -m etabs_mcp.server` 与 `python -m safe_mcp.server` 两个 MCP 服务（工作目录设为解压目录），最后按 `INSTALL.md` 验证安装。
+> 请帮我从 `https://github.com/Free-Cloud/etabs-safe-mcp-dist` 的最新 Release 下载对应本机 Python 版本的 `etabs-safe-mcp-pyd-cp312-win_amd64.zip`（需 Windows 64bit Python 3.12），解压到本地目录后安装 `etabs_mcp/requirements.txt` 与 `safe_mcp/requirements.txt` 依赖，将解压目录 `skills/` 下的正式技能（仅 `etabs-workflow`、`etabs-model-auditing`、`cad-etabs-sync`、`safe-workflow`）安装到你的技能目录，不要整树复制，并注册 `python -m etabs_mcp.server` 与 `python -m safe_mcp.server` 两个 MCP 服务（工作目录设为解压目录），最后按 `INSTALL.md` 验证安装。
 
 ### 方式二：手动安装
 
@@ -77,7 +79,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 
 #### 4. 安装技能目录
 
-将 `skills/` 下的四个目录完整复制到对应客户端的技能目录：
+仅从 `skills/` 逐项复制所需正式目录：`etabs-workflow`、`etabs-model-auditing`、`cad-etabs-sync`、`safe-workflow`。只用 SAFE 时可单独安装其依赖、注册该服务并复制 `safe-workflow`。
 
 - **Codex**：`~/.codex/skills/`
 - **Claude Code**：`~/.claude/skills/`
@@ -85,7 +87,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 
 ## 基本工作流
 
-1. **只读定标**：`etabs_list_instances` 选定 PID → `etabs_get_workflow_context` 一次固定路径、单位、锁定状态、楼层与工况。
+1. **获准在线后定标**：`etabs_list_instances` 选定 PID → `etabs_get_workflow_context` 一次固定路径、单位、锁定状态、楼层与工况。
 2. **整体指标**：已有导出目录用 `etabs_get_global_results_summary`；在线查周期/基底反力用 `etabs_get_results`，全量位移角极值用 `etabs_get_drift_summary`，组合依赖用 `etabs_get_combination_audit`。
 3. **多规范结构与防火校审**：按 `etabs-model-auditing` 执行，先查 [三规范横向总索引](skills/etabs-model-auditing/references/clause-map.md)，再只读对应分册（越南 / 欧标 / 美标）。
 4. **受控副本表编辑**：读取完整可编辑字段键、原记录与 `table_version` → 带 `expected_model_path` 与 `confirm_apply=true` 提交至副本 → 检查错误/警告并逐键回读 → 显式保存副本。
@@ -94,16 +96,20 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 
 ## 包含内容
 
-- **ETABS MCP（92 个工具 + 12 个内置中文工作流）**：模型身份、定义目录、对象属性、数据库表与快照、原生结果与核查、DLL 反射白名单、离线诊断、ETABS 23.3.1 原生离线构件取数（6 个可选本机前提工具）、组合墙试算/PROKON 计算书/工程详图（3 个工具）、离线 CAD 墙/板/梁导出校对（6 个工具）与受控副本写入。详见 [etabs_mcp/README.md](etabs_mcp/README.md)。
-- **SAFE MCP（50 个工具）**：模型状态、定义目录、对象属性、分页显示表读取、板带创建与受控副本回写。详见 [safe_mcp/README.md](safe_mcp/README.md)。
-- **四项工程技能**：
-  - [etabs-model-auditing](skills/etabs-model-auditing/)：十板块 78 项只读校审清单 + [三规范横向总索引](skills/etabs-model-auditing/references/clause-map.md) + [越南](skills/etabs-model-auditing/references/clauses-tcvn.md) / [欧标](skills/etabs-model-auditing/references/clauses-eurocode.md) / [美标](skills/etabs-model-auditing/references/clauses-aci-asce.md) 条文详册（均含结构消防防火条款）。
+- **[ETABS 工具服务](etabs_mcp/README.md)（105 个工具：70 在线 + 35 离线；13 条内置工作流）**：模型身份与属性、数据库表与快照、结果核查、受控建模、求解与设计；离线支持文本与二进制、整体指标、原生构件、组合墙及 CAD 图模校对。工作流以 `etabs_discover_api` 为准。
+- **[SAFE 工具服务](safe_mcp/README.md)（50 个在线工具）**：独立注册，提供对象与状态查询、分页读表、板带创建与受控修改。
+- **4 项正式技能**（服务实际注册清单见解压目录 `BUILD_INFO.json` 的 `catalog`）：
+  - [etabs-workflow](skills/etabs-workflow/)：在线/离线取数、连接与收敛排障、构件超限核查、原生构件取数、组合墙试配、梁转墙壳与副本试算。
+  - [etabs-model-auditing](skills/etabs-model-auditing/)：只读校审清单 + [三规范横向总索引](skills/etabs-model-auditing/references/clause-map.md) + [越南](skills/etabs-model-auditing/references/clauses-tcvn.md) / [欧标](skills/etabs-model-auditing/references/clauses-eurocode.md) / [美标](skills/etabs-model-auditing/references/clauses-aci-asce.md) 条文详册（均含结构消防防火条款）。
   - [cad-etabs-sync](skills/cad-etabs-sync/)：离线 E2K/`.$et` 楼层墙柱、楼板与梁平面图 DWG 导出，以及含嵌套 XREF / 多级 `XCLIP` 裁剪的 CAD 图模校对与叠图对比 DWG 生成。
-  - [etabs-workflow](skills/etabs-workflow/)：在线/离线数据提取、连接与收敛排障、构件超限核查、原生构件取数/组合墙闭环与副本试算（19 份参考）。
   - [safe-workflow](skills/safe-workflow/)：SAFE 板面荷载、跨软件传力对账、板跨相对挠度、板带创建与受控编辑。
+- **架构图与安装指南**：[docs/architecture.png](docs/architecture.png) / [docs/architecture.svg](docs/architecture.svg)、[INSTALL.md](INSTALL.md)。
 
 ## 安全边界与排障
 
+- **副本分组**：`etabs_edit_groups_in_copy(expected_model_path, pid, create_groups, delete_groups, additions, removals, confirm_edit=true)` 统一管理组及成员，多组不限数量，按实际用途和工况引用判断，不按命名推断。
+- **设计**：仅启用或运行标志未知的未完成工况会阻止启动，另核目标设计依赖。不提供独立剪力墙设计启动工具。
+- **CAD**：不按板厚推断降板，输出拒绝覆盖，冲突时换用新路径。
 - **默认只读不解锁**：未锁定时 `etabs_get_results` 与 `etabs_get_drift_summary` 主动报错；解锁须单独授权。
 - **单线程串行与跨进程互斥**：通过 `Local\CodexCSI_ETABS` / `Local\CodexCSI_SAFE` 协调，锁忙立即报错；离线工具与接口签名查询跳过互斥锁。
 - **自动新版本提示**：服务启动时后台非阻塞检查本仓库最新 Release（每 24 小时缓存一次，断网静默跳过，纯只读无遥测）；有新版时在入口工具返回中随路附带 `update_notice`（设 `ETABS_MCP_DISABLE_UPDATE_CHECK=1` 可关闭）。

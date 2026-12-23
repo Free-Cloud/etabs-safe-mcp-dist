@@ -1,6 +1,14 @@
 # 风荷载、组合与完整极值
 
-## 读取合同
+## 离线组合定义与依赖
+
+荷载组合离线取数：先查 `etabs_query_offline(model_path, dataset='catalog')`。支持 `combinations` 时直接传指定 E2K（不替换成同名 `.$et`）或 EDB（读其 `.$et`）；keyword 是完整组合名，按 next_offset 取完并核对各页 SHA256。summary 是全文件统计；duplicate_of 只表示直接定义相同，不代表设计用途相同。目录支持时用 `combination_dependencies` 加完整组合名逐层追踪，depth 为最短距离，子组合只返回一次；按各父项 terms 核对引用及系数，case_line 回查工况定义。reference_status 的 direct_issue、child_issue、cycle_or_depends_on_cycle 分别表示直接问题、子链问题、有环或依赖环；后者不等于该组合自身在环中。ok 仅说明组合引用检查通过。用 definitions 分查 LOADCASE、MASSSOURCELOAD、PDELTA，核实模式叠加、施工阶段、INITCOND、MODALCASE 及间接依赖。老服务未支持时，明确来源后只读解析原文件。
+
+授权整理 E2K 时保留原件，默认另存副本。先核实用途再改，禁止按编号猜填风震项。仅合并已确认同用途同定义项；保留设计标记及外部引用名称，重定向嵌套引用，依赖优先、系列内自然排序。回读核对非组合章节字节、组合数、环、缺引用、各设计集合和包络差集。离线回读不等于已导入或复算。
+
+## 在线读取合同
+
+离线先查模型及同计算状态快照。仅用户指定在线或同意补查时调用以下工具。
 
 `etabs_get_drift_summary(cases, expected_model_path, combinations=[], pid=...)` 在一次原生调用内扫描当前输出选项下所有行，按工况/组合与方向汇总。返回总行数、扫描行数、绝对值最大位移角、倒数，以及 `control`——它是该控制行的全部原生字段，字段名随 ETABS 版本变化，不固定为楼层、节点、坐标、步骤四项。并列极值保留首条；零值倒数为 null。工况或方向没有结果时，缺组而非自动填零。模型未锁定时本接口直接报错。
 

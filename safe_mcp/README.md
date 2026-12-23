@@ -1,29 +1,16 @@
 # SAFE OAPI MCP
 
-2026-12-16：修复 `safe_get_database_table` 在 `offset > 0` 末页时 `truncated` 误报为 `true` 的问题（改为 `end < total_count`，与 `next_offset` 严格一致），并同步更新 `safe-workflow` 技能补充板带创建与写入工具路由。
+SAFE 是独立的 STDIO 服务，仅需 `safe_mcp/requirements.txt` 和 [safe-workflow](../skills/safe-workflow/SKILL.md)，不依赖 ETABS 服务。**50 个工具全部在线**，以本服务的 MCP `tools/list` 为准。经用户同意后，通过 Windows 运行对象表挂接已打开的 SAFE；多实例必须指定 PID。
 
-2026-12-07：服务说明增加最近更新时间；工具与接口未变更。
+## 工具清单
 
-2026-09-11：显示表改用临时 CSV 文件逐行读取，仅保留请求行数；拒绝重复表头及字段数不一致的输入。桌面句柄成对管理，工具在串行工作线程执行，并通过 Windows 命名互斥锁协调升级版 SAFE MCP 进程。取消等待不代表 SAFE 操作已停止，后台操作结束前拒绝重复提交。SAFE 内部导出阶段的内存仍由 SAFE 管理。更新后需重新加载 MCP。
-
-通过 Windows Running Object Table 挂接当前正在运行的 CSI SAFE，并向 MCP 客户端提供 50 个 MCP 工具。核心工具包括：
-
-- `safe_list_instances`
-- `safe_get_model_info`
-- `safe_list_database_tables`
-- `safe_get_database_table`
-- `safe_list_load_patterns`
-- `safe_list_load_cases`
-- `safe_list_load_combinations`
-- `safe_get_object_statistics`
-- `safe_get_analysis_status`
-- `safe_unlock_model`
-- `safe_save_model`
-- `safe_apply_database_table_edit`
-- `safe_create_design_strips`
-- `safe_run_analysis`
-
-新增只读查询还包括材料、框架和面截面、约束、隔板、分析单元、函数、广义位移、组、连接/钢筋/预应力筋/弹簧属性、轴网、塔楼、墙肢与连梁标签；支持按楼层列出点、框架、面、连接和预应力筋对象，并可读取点约束与隔板、框架截面/释放/局部轴、面截面/隔板/局部轴以及当前界面选择对象。
+- **实例、模型状态与选择（5）**：`safe_list_instances`、`safe_get_model_info`、`safe_get_object_statistics`、`safe_get_analysis_status`、`safe_get_selected_objects`
+- **荷载、材料、截面与定义目录（22）**：`safe_list_load_patterns`、`safe_list_load_cases`、`safe_list_load_combinations`、`safe_list_material_properties`、`safe_list_frame_properties`、`safe_list_area_properties`、`safe_list_constraints`、`safe_list_diaphragms`、`safe_list_functions`、`safe_list_generalized_displacements`、`safe_list_groups`、`safe_list_link_properties`、`safe_list_rebar_properties`、`safe_list_tendon_properties`、`safe_list_tendon_objects`、`safe_list_grid_systems`、`safe_list_towers`、`safe_list_pier_labels`、`safe_list_spandrel_labels`、`safe_list_point_spring_properties`、`safe_list_line_spring_properties`、`safe_list_area_spring_properties`
+- **分析单元列表（3）**：`safe_list_area_elements`、`safe_list_line_elements`、`safe_list_point_elements`
+- **按楼层查询对象（5）**：`safe_list_story_points`、`safe_list_story_frames`、`safe_list_story_areas`、`safe_list_story_links`、`safe_list_story_tendons`
+- **对象局部属性查询（8）**：`safe_get_point_restraint`、`safe_get_point_diaphragm`、`safe_get_frame_section`、`safe_get_frame_releases`、`safe_get_frame_local_axes`、`safe_get_area_property`、`safe_get_area_diaphragm`、`safe_get_area_local_axes`
+- **数据库表读写检索（2）**：`safe_list_database_tables`、`safe_get_database_table`
+- **受控写入、板带创建与分析（5）**：`safe_unlock_model`、`safe_save_model`、`safe_apply_database_table_edit`、`safe_create_design_strips`、`safe_run_analysis`
 
 ## 前提
 
@@ -33,9 +20,9 @@
 
 ## 客户端绑定与重载
 
-启动命令为 `python -m safe_mcp.server`。客户端绑定与重载见[仓库入口](../README.md)。逐板荷载与挠度核对见 [SAFE 工作流](../skills/safe-workflow/SKILL.md)。
+在根目录运行 `python -m safe_mcp.server`。绑定与重载见[安装说明](../INSTALL.md)。工具串行执行并使用 Windows 命名互斥锁；取消等待不会停止 SAFE 操作，结束前不要重复提交。
 
-`safe_get_database_table` 可传 `pid` 及 `expected_model_path` 校验目标 FDB，用 `next_offset` 继续翻页。`truncated` 表示当前响应省略了其他记录，末页的 `next_offset` 为 `null`。每一页使用当时的模型和筛选重新导出，完整对照宜使用同一次导出。
+`safe_get_database_table` 可传 `pid` 及 `expected_model_path` 校验目标 FDB。显示表通过临时 CSV 逐行读取，拒绝重复表头或字段数不一致。每页按当时模型和筛选重新导出；把 `next_offset` 传给下一页的 `offset`，末页为 `null` 且 `truncated=false`。指定工况不存在时报告缺失，不自动替换。
 
 ## 安全写入顺序
 

@@ -30,7 +30,7 @@ CAD读取入口按实际可用能力选择：先发现当前已连接CAD工具�
 
 ## 提取与对象身份
 
-先从已注册工具目录确认当前能力。以下 ETABS 接口在本地源码中存在，但服务是否加载、当前版本签名及允许执行的方法仍须现场确认。
+先查离线几何、原生设计包络和同状态快照；缺项先问，不自动联机。以下在线 ETABS 方法仅在获准后使用，优先用已有的专用工具，缺少字段或签名不明再查接口。
 
 1. 用 `etabs_list_database_tables(contains=...)` 发现实际表键，再读取相关连接、截面和分配表。常见检索词为 `Beam Object Connectivity`、`Floor Object Connectivity`、`Wall Object Connectivity`、`Section Properties`；不能假设当前模型一定有该表或同样的列名。
 2. 需要逐对象精确信息时，可通过 `etabs_search_api`、`etabs_describe_api` 查签名，再用白名单 `etabs_call_api` 读取 `FrameObj.GetPoints/GetSection/GetLabelFromName`、`PointObj.GetCoordCartesian`、`AreaObj.GetPoints/GetProperty` 等已允许方法。不要发明 `etabs_export_cad` 等接口。

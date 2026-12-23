@@ -1,8 +1,8 @@
 # 安装
 
-更新时间：2026-12-16。
+复制给 Agent 的一句话：请仅安装 `skills/` 下的 `etabs-workflow`、`etabs-model-auditing`、`cad-etabs-sync`、`safe-workflow`，不要复制整个 `skills/`。以仓库或二进制包解压根目录为工作目录，注册 `python -m etabs_mcp.server` 与 `python -m safe_mcp.server`。
 
-复制给 Agent 的一句话：请把本仓库 `skills/` 下的全部技能安装到你的技能目录，并在本仓库根目录注册 `python -m etabs_mcp.server` 与 `python -m safe_mcp.server` 两个 MCP 服务。
+两项服务可独立安装。只用 SAFE 时只安装 `safe_mcp/requirements.txt`、注册 SAFE 服务并复制 `safe-workflow` 即可。
 
 ## 前提
 
@@ -23,7 +23,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 | ETABS MCP | `mcp>=1.28,<2`、`pythonnet>=3,<4`、`pywin32>=311`、`numpy`、`ezdxf>=1.3`、`shapely>=2.0`、`matplotlib>=3.8`、`python-docx>=1.1` |
 | SAFE MCP | `mcp>=1.12,<2`、`pythonnet>=3.0,<4`、`pywin32>=306` |
 
-> **可选本机前提（仅 6 个 ETABS 23.3.1 原生离线导出工具）**：`etabs_export_native_strip_forces`、`etabs_export_native_member_design`、`etabs_export_native_pier_leg_forces`、`etabs_export_native_column_forces`、`etabs_export_native_beam_forces`、`etabs_export_native_spandrel_forces` 需要本机在仓库同级目录存在相邻项目 `ETABS_SAFE_SlabImporter/native_strip_forces.py` 及 ETABS 23.3.1 安装目录（可通过 `ETABS_INSTALL_DIR` 或工具参数 `lib_dir` 指定）；缺失时返回 `missing_prerequisite` 提示，不影响其余 86 个 ETABS 工具。
+> **可选本机前提（仅 6 个 ETABS 23.3.1 原生离线导出工具）**：`etabs_export_native_strip_forces`、`etabs_export_native_member_design`、`etabs_export_native_pier_leg_forces`、`etabs_export_native_column_forces`、`etabs_export_native_beam_forces`、`etabs_export_native_spandrel_forces` 需要本机在仓库同级目录存在相邻项目 `ETABS_SAFE_SlabImporter/native_strip_forces.py` 及 ETABS 23.3.1 安装目录（可通过 `ETABS_INSTALL_DIR` 或工具参数 `lib_dir` 指定）；缺失时返回 `missing_prerequisite` 提示，不影响不依赖该组件的工具。
 
 只使用其中一个服务时，单独安装对应文件即可。
 
@@ -64,7 +64,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 | `ETABS_INSTALL_DIR` | 含 `ETABSv1.dll` 的目录，非标准安装位置时必填 | 搜索 C/D/G 盘的 18～25 |
 | `SAFE_INSTALL_DIR` | 含 `SAFEv1.dll` 的目录，非标准安装位置时必填 | 搜索 C/D/E/G 盘的 20～25 |
 | `ETABS_API_IDLE_MS` | 反射 OAPI 调用后的间隔，0～100 毫秒 | `10` |
-| `ETABS_ATTACH_CACHE` | ETABS 挂接结果按 PID 缓存；设为 `0`、`false` 或 `no` 关闭 | 开启 |
+| `ETABS_ATTACH_CACHE` | 按 PID 缓存 ETABS 挂接结果；仅 `1`、`true` 或 `yes` 开启 | 关闭 |
 | `PYTHONNET_SITE_DIR` | pythonnet 所在 site-packages 目录 | 自动补回用户级路径 |
 | `LOCALAPPDATA` | 显示表快照与更新检查缓存根目录（`%LOCALAPPDATA%/ETABS-MCP/`） | 未设置时回退到用户主目录 |
 | `ETABS_MCP_DISABLE_UPDATE_CHECK` | 设为 `1` / `true` 关闭后台新版本检查与随路提示 | 开启（每 24 小时检查一次公开 Release） |
@@ -73,22 +73,25 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 
 ## 技能安装
 
-把所需技能目录完整复制到目标客户端的技能目录，不要只复制单个文件：
+只复制以下四个正式技能中需要的目录，每个目录保留 `SKILL.md`、参考资料和脚本。不要遍历安装整个 `skills/`，开发目录不参与分发：
+
+- `etabs-workflow`：ETABS 取数、排障、梁转墙壳和副本操作，梁转墙壳不另装技能。
+- `etabs-model-auditing`：结构与防火规范校审。
+- `cad-etabs-sync`：墙、板、梁图模校对与平面导出。
+- `safe-workflow`：独立的 SAFE 查表、核对与板带操作。
 
 | 客户端 | 技能目录 |
 |---|---|
 | Codex | `~/.codex/skills/` |
 | Claude Code | `~/.claude/skills/` |
 
-仓库提供四个技能：`etabs-workflow`、`etabs-model-auditing`、`cad-etabs-sync`、`safe-workflow`。Codex 与 Claude 各自读取自己的技能目录和 MCP 注册，互不共享。技能更新后重新加载客户端。
+各客户端独立读取技能目录和 MCP 注册。更新后只同步已选正式目录，再重新加载客户端。
 
 ## 验证安装
 
-按三个层次分别确认，前一层通过不代表后一层可用：
-
-1. **注册**：重启或重新加载 MCP 客户端，查看工具目录，ETABS 应列出 92 个工具、SAFE 应列出 50 个。数量不符说明当前目录与该版本不一致（多半是旧服务进程）。
-2. **程序集加载**：`etabs_discover_api` 应返回 12 个工作流和 4 条保护规则，它不连接 ETABS；`etabs_search_api`、`etabs_describe_api` 会加载本机 ETABS 程序集，成功即说明 DLL 定位与反射可用。ETABS 的 STDIO 服务启动时就要定位 `ETABSv1.dll`，找不到会在启动阶段报错。
-3. **模型挂接**：`etabs_list_instances` / `safe_list_instances` 成功只验证运行对象表枚举；要确认挂接，用明确 PID 调用 `etabs_get_model_info` / `safe_get_model_info`，核对返回的模型路径、锁定状态和单位。
+1. **注册**：按服务查看 MCP `tools/list`，不要按客户端合并后的总数判断。统一分组接口版本应为 ETABS 105 个工具（70 在线 + 35 离线，含 `etabs_edit_groups_in_copy`），SAFE 50 个在线工具。源码可用 `python -B scripts/build_pyd.py --catalog` 仅列注册清单，不构建；二进制包对照 `BUILD_INFO.json` 的 `catalog`。若不符，核对解释器、工作目录和加载版本。
+2. **工作流和程序集**：`etabs_discover_api` 离线列出 13 条工作流和保护规则；`etabs_search_api`、`etabs_describe_api` 检查本机 DLL 定位与反射。能查工作流不代表已挂接模型。
+3. **模型挂接（按需、须授权）**：`etabs_list_instances` / `safe_list_instances` 只验证运行对象表枚举；用明确 PID 调用 `etabs_get_model_info` / `safe_get_model_info` 核对路径、锁定状态和单位。ETABS 参数和数据默认先离线取，缺项提示核对保存并询问是否在线补查，不自动联机。指定工况不存在时不自动替换。
 
 ## 重载
 
@@ -100,7 +103,7 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 python -m pytest -q
 ```
 
-使用 `python -m pytest -q` 执行全量回归测试（含 130+ 测试用例，覆盖注册工具数量快照、原生构件解析、组合墙/PROKON 计算书、CAD 墙/板/梁与 XREF/XCLIP、STDIO 协议及 SAFE 服务）。`tests/test_etabs_api_stdio.py` 与 `tests/test_csi_execution_gc.py` 只反射本机 ETABS 程序集，不调用活动模型，需要本机已安装 ETABS。
+源码仓的回归测试覆盖工具注册、原生构件解析、组合墙/PROKON 计算书、CAD 墙/板/梁与 XREF/XCLIP、STDIO 协议及 SAFE 服务。`tests/test_etabs_api_stdio.py` 与 `tests/test_csi_execution_gc.py` 只反射本机 ETABS 程序集，不调用活动模型，需要本机已安装 ETABS。
 
 ## 常见问题
 

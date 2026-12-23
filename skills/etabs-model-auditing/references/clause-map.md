@@ -19,7 +19,7 @@
 - **○** 非规范项（模型身份、拓扑、分析状态、流程或跨软件对账），按模型与证据规则判定。
 - **▲** 依赖地基基础专项规范（如 EN 1997 / EN 1998-5）或项目专门批复，缺证时标待核并写明影响范围与补证条件。
 
-> **MCP 取数合同**：`etabs_list_*` / `safe_list_*` 目录工具仅返回名称，实值须先由 `etabs_list_database_tables(contains=...)` / `safe_list_database_tables(contains=...)` 发现精确表键再读表；`etabs_get_results` 仅支持 `kind='modal' | 'base_reactions' | 'story_drifts'`；`etabs_capture_table_snapshot` 会落盘并沿用当前显示筛选、不自动刷新；`etabs_check_binary_provenance`、`etabs_read_binary_*` 与 `etabs_build_offline_story_metrics` 结果时效均为 `unknown`，仅作离线线索或静力诊断筛查，不得直接作规范合规结论。
+> **取数顺序**：按[证据来源](evidence-sources.md#取证顺序)先用离线原生工具，缺项用同模型同计算状态快照；仍缺先询问。表内在线接口仅为获准补查的选项，不是必经步骤。08 先查 `etabs_export_native_member_design`；SAFE 接收证据由 `safe-workflow` 提供。
 
 ---
 
@@ -42,7 +42,7 @@
 | 02.01 | 分塔与层序 | ● TCVN 9386-1 §4.2.3、§4.4.2.7 | ● EN 1998-1 §4.2.3、§4.4.2.7 | ● ASCE 7 §12.2.3、§12.3.2、§12.12.3 | `etabs_list_towers`、`etabs_list_stories`、`etabs_get_workflow_context` |
 | 02.02 | 结构体系 | ◐ TCVN 9386-1 §4.2.3、§5.2.2.1、第 5 章转换限制 | ● EN 1998-1 §5.1.2、§5.2.2.1、§5.4.1.2.5/§5.5.1.2.5 | ● ASCE 7 §12.2.1、表 12.2-1、§12.2.5.1 | `etabs_list_story_frames`、`etabs_list_story_areas` + 截面/内力表 |
 | 02.03 | 嵌固与约束 | ▲ TCVN 9386-1 §4.3.1(9) 及基础规范 | ▲ EN 1998-1 §4.3.1(9)；EN 1998-5；EN 1997-1 | ▲ ASCE 7 §12.13、第 19 章；ACI §18.13 | `etabs_get_point_restraint`、点/线/面弹簧列表（名称）+ 实值表 |
-| 02.04 | 实际连接 | — ○ | — ○ | — ○ | `etabs_call_api_batch`（`PointObj.GetConnectivity` 等）、`etabs_read_workflow(name='wall-pier-diagnosis')` |
+| 02.04 | 实际连接 | — ○ | — ○ | — ○ | 墙肢标签、节点与分析拓扑；在线可用 `etabs_call_api_batch`（`PointObj.GetConnectivity` 等） |
 | 02.05 | 局部轴与释放 | — ○ | — ○ | — ○ | `etabs_get_frame_releases`、`etabs_get_frame_local_axes`、`etabs_get_area_local_axes` |
 | 02.06 | 楼盖与隔板 | ● TCVN 9386-1 §4.3.1(4)（10% 位移）、§4.4.2.5 | ● EN 1998-1 §4.3.1(4)、§4.4.2.5 | ● ASCE 7 §12.3.1（排除 Type 2–5）、§12.10；ACI §18.12 | `etabs_list_diaphragms`、`etabs_get_area_diaphragm`、`etabs_get_point_diaphragm` + 隔板表 |
 | 02.07 | 对象与分析单元 | — ○ | — ○ | — ○ | `etabs_get_object_statistics`、点/线/面单元列表（仅名称）+ Connectivity 表 |
@@ -56,9 +56,9 @@
 | 03.02 | 钢筋材料 | ◐ TCVN 5574 §6.2、§10.3；9386-1 第 5 章 | ◐ EN 1992-1-1 §3.2/§2.4.2.4/附 C；1998-1 §5.3.2（NDP） | ● ACI 318 §20.2、§18.2.6 | `etabs_list_rebar_properties`（名称）+ 钢筋定义与设计覆盖表 |
 | 03.03 | 几何截面（含耐火最小尺寸） | ◐ QCVN 06 + SĐ 1:2023 表 4、附录 F（F.1/F.3–F.6/F.9–F.10） | ◐ EN 1992-1-2 第 5 章（§5.3–5.7 查表法） | ◐ IBC 表 601、§721（查表）与 §722 / ACI 216.1-14（计算） | `etabs_list_frame_properties`、`etabs_list_area_properties`（名称）+ 截面尺寸表 |
 | 03.04 | 材料及截面覆盖 | — ○ | — ○ | — ○ | `etabs_get_frame_section`、`etabs_get_area_property` + 覆盖表 |
-| 03.05 | 刚度修正 | ● TCVN 9386-1 §4.3.1(6)–(7)（$EI,GA$）；5574 §5.1.2/附 E | ● EN 1998-1 §4.3.1(6)–(7)（$EI,GA$）；1992 §5.8.7/§7.4.3 | ● ACI 318 §6.6.3.1.1、表 6.6.3.1.1(a)、§6.6.3.2.2 | `etabs_list_database_tables(contains='Modifier')` 读修正表、`etabs_read_workflow(name='stage-group-audit')` |
+| 03.05 | 刚度修正 | ● TCVN 9386-1 §4.3.1(6)–(7)（$EI,GA$）；5574 §5.1.2/附 E | ● EN 1998-1 §4.3.1(6)–(7)（$EI,GA$）；1992 §5.8.7/§7.4.3 | ● ACI 318 §6.6.3.1.1、表 6.6.3.1.1(a)、§6.6.3.2.2 | 截面/对象修正表、阶段操作及实际目标截面 |
 | 03.06 | 质量与重量修正 | ● TCVN 9386-1 §3.2.4、§4.2.4、§4.3.1(10) | ● EN 1998-1 §3.2.4、§4.2.4、§4.3.1(10) | ● ASCE 7 §12.7.2 | 截面/对象修正表 + `Mass Source Definition` 表 |
-| 03.07 | 阶段截面替换 | — ○ | — ○ | — ○ | `etabs_read_workflow(name='stage-group-audit')`、`etabs_list_groups`（名称）+ 组成员表 |
+| 03.07 | 阶段截面替换 | — ○ | — ○ | — ○ | 阶段操作、直接对象与组成员、目标截面及用途引用，不按命名或数量判断 |
 | 03.08 | 刚度异常 | ● 同 03.05 | ● 同 03.05 | ● 同 03.05 | 同 03.05 + `etabs_query_offline(model_path, dataset='definitions')` |
 
 ## 04 竖向荷载与质量源
@@ -68,8 +68,8 @@
 | 04.01 | 自重 | ◐ TCVN 2737 第 7 章 | ● EN 1991-1-1 §5、附 A | ◐ ASCE 7 第 3 章 | `etabs_list_load_patterns`（名称）+ `Load Pattern Definitions` 表 + `etabs_get_results(kind='base_reactions', ...)` |
 | 04.02 | 附加恒载 | ◐ TCVN 2737 第 7 章 | ● EN 1991-1-1 §5、§6.3.1.2(8) | ● ASCE 7 §3.1、§4.3.2 | `etabs_list_database_tables(contains='Load')` 发现并读面/线荷载表 |
 | 04.03 | 活载 | ◐ TCVN 2737 第 8 章 | ◐ EN 1991-1-1 §6.3（NDP） | ● ASCE 7 第 4 章、表 4.3-1、§4.7.2–4.7.5 | `Load Pattern Definitions`、`Shell Uniform Load Sets` 表、`etabs_get_combination_audit` |
-| 04.04 | 赋值与方向 | — ○ | — ○ | — ○ | 发现的荷载指派表、`safe_get_database_table`（逐板读回） |
-| 04.05 | 特殊区域（含消防车荷载） | ◐ TCVN 2737 第 8/9 章；QCVN 06 第 6 章 | ◐ EN 1991-1-1 §6.3.3–6.4（G 类/消防车 NDP）；1991-3 | ◐ ASCE 7 §4.3–4.5、第 7/8 章；IFC 消防车荷载 | `etabs_list_story_areas` + 面荷载表；`safe_list_story_areas` + `safe_get_database_table` |
+| 04.04 | 赋值与方向 | — ○ | — ○ | — ○ | 荷载指派表、接收端逐板对账 |
+| 04.05 | 特殊区域（含消防车荷载） | ◐ TCVN 2737 第 8/9 章；QCVN 06 第 6 章 | ◐ EN 1991-1-1 §6.3.3–6.4（G 类/消防车 NDP）；1991-3 | ◐ ASCE 7 §4.3–4.5、第 7/8 章；IFC 消防车荷载 | 楼层面对象与荷载表；接收端逐板核均布荷载集、面荷载、传入反力与自重 |
 | 04.06 | 质量源 | ● TCVN 9386-1 §3.2.4、§4.2.4、§4.3.1(10) | ◐ EN 1998-1 §3.2.4/§4.2.4/§4.3.1(10)；1990 表 A1.1（NDP） | ● ASCE 7 §12.7.2（7-22 雪 >45psf 计 15%；7-16 >30psf 计 20%） | `Mass Source Definition`、`Mass Summary by Story` 表、`etabs_get_workflow_context` |
 | 04.07 | 分层对账 | — ○ | — ○ | — ○ | `etabs_get_results(kind='base_reactions', ...)` + `Story Forces` 表 |
 
@@ -81,9 +81,9 @@
 | 05.02 | 风施加方式 | ◐ TCVN 2737 §10.2 | ◐ EN 1991-1-4 §5.3、§7.1.2（非对称风压/NA）、§7.2 | ● ASCE 7 §27.3–27.4（图 27.3-8、§27.3.5）、第 31 章 | 风定义表 + 隔板表 |
 | 05.03 | 逐层风力 | ◐ TCVN 2737 §10.2 | ◐ EN 1991-1-4 §7.2.2 | ◐ ASCE 7 第 27 / 31 章 | `Story Forces` 表 + `etabs_get_results(kind='base_reactions', ...)` |
 | 05.04 | 地震设计输入 | ◐ QCVN 02 §6.1 表 6.1；9386-1 §3.1.2（含 S1/S2）、§4.2.5、附 E | ◐ EN 1998-1 §3.1.2、§3.2.1、§4.2.5（NDP） | ● ASCE 7 第 11 章（7-22 九类场地、§11.4.5–11.6） | `etabs_get_spectrum_inputs`（参数来源见 `not_collected`）+ 批准地勘 |
-| 05.05 | 谱函数和倍率 | ● TCVN 9386-1 §3.2.2.2、§3.2.2.5 | ◐ EN 1998-1 §3.2.2.2、§3.2.2.5（$\beta$ NDP） | ● ASCE 7 §11.4.5（设计谱；§11.4.6 为 $\text{MCE}_R$）、§12.9.1.2 | `etabs_get_spectrum_inputs`、`etabs_read_workflow(name='spectrum-audit')` |
+| 05.05 | 谱函数和倍率 | ● TCVN 9386-1 §3.2.2.2、§3.2.2.5 | ◐ EN 1998-1 §3.2.2.2、§3.2.2.5（$\beta$ NDP） | ● ASCE 7 §11.4.5（设计谱；§11.4.6 为 $\text{MCE}_R$）、§12.9.1.2 | 谱定义及引用，在线 `etabs_get_spectrum_inputs` |
 | 05.06 | 地震工况 | ● TCVN 9386-1 §4.3.2、§4.3.3.3.2、§4.3.3.5 | ● EN 1998-1 §4.3.2、§4.3.3.3.2、§4.3.3.5 | ● ASCE 7 §12.4.2、§12.5、§12.8.4.2–4.3、§12.9.1.3 | `etabs_get_spectrum_inputs` + 补读 `Response Spectrum` 工况定义表（覆盖 `not_collected` 四项） |
-| 05.07 | 模态工况 | ● TCVN 9386-1 §4.3.3.3、§4.3.3.3.1 | ● EN 1998-1 §4.3.3.3、§4.3.3.3.1 | ● ASCE 7 §12.9.1.1 | `etabs_read_workflow(name='modal-report')`、`etabs_get_results(kind='modal', ...)`、模态定义表 |
+| 05.07 | 模态工况 | ● TCVN 9386-1 §4.3.3.3、§4.3.3.3.1 | ● EN 1998-1 §4.3.3.3、§4.3.3.3.1 | ● ASCE 7 §12.9.1.1 | 模态定义、`etabs_read_binary_modal`；在线 `etabs_get_results(kind="modal", ...)` |
 | 05.08 | 地震作用调整 | ◐ TCVN 9386-1 §4.3.3.2.2、§3.2.2.5、§5.2.2 | ● EN 1998-1 §4.3.3.2.2、§3.2.2.5、§5.2.2.2 | ● ASCE 7 §12.9.1.4.1（力 100% V）、§12.9.1.4.2（位移）、§12.8.1.1 | `etabs_get_spectrum_inputs`、`etabs_get_results(kind='base_reactions', ...)` |
 
 ## 06 分析工况与荷载组合
@@ -91,21 +91,21 @@
 | 子项 | 校核主题 | TCVN / QCVN | Eurocode | ACI / ASCE / IBC | 本仓库 MCP 核心入口 |
 |---|---|---|---|---|---|
 | 06.01 | 工况与状态 | — ○ | — ○ | — ○ | `etabs_list_load_cases`、`etabs_get_analysis_status` |
-| 06.02 | 初始状态与依赖 | — ○ | — ○ | — ○ | `etabs_get_combination_audit`、`etabs_read_workflow(name='unrun-case-impact')` |
-| 06.03 | 施工阶段时序 | — ○ | — ○ | — ○ | `etabs_read_workflow(name='stage-group-audit')` |
+| 06.02 | 初始状态与依赖 | — ○ | — ○ | — ○ | 初始状态、模态及施工阶段依赖；在线 `etabs_get_combination_audit` 只查组合树和叶子状态 |
+| 06.03 | 施工阶段时序 | — ○ | — ○ | — ○ | 阶段操作表、组成员与激活时序 |
 | 06.04 | 组合类型与系数 | ● TCVN 2737 §6.3–6.5（$\psi_L,\psi_t$）、§10.1.6、附 H；9386-1 §3.2.4 | ◐ EN 1990 §6.4.3.2–6.4.3.4、表 A1.1/A1.2(A)–(C)（NDP） | ● ASCE 7 §2.3.1、§2.3.6（7-22 `0.15S` / 7-16 `0.2S`）、§2.5.2.1；ACI §5.3 | `etabs_list_load_combinations`（名称）+ `etabs_get_combination_audit` + 组合定义表 |
 | 06.05 | 嵌套组合 | — ○ | — ○ | — ○ | `etabs_get_combination_audit` |
-| 06.06 | 用途与口径（含火灾偶然组合） | ◐ TCVN 2737 第 6 章、附 G；9386-1 §3.2.4/§4.3.3.5；QCVN 06 | ◐ EN 1990 §6.4.1、§6.4.3.3 + EN 1991-1-2 §4.3.1（NDP）、§6.5.3 | ◐ ASCE 7 §2.3、§2.4、§2.5.2.1（火灾）、附 E、附 CC | `etabs_get_combination_audit`、`etabs_read_workflow(name='unrun-case-impact')` |
+| 06.06 | 用途与口径（含火灾偶然组合） | ◐ TCVN 2737 第 6 章、附 G；9386-1 §3.2.4/§4.3.3.5；QCVN 06 | ◐ EN 1990 §6.4.1、§6.4.3.3 + EN 1991-1-2 §4.3.1（NDP）、§6.5.3 | ◐ ASCE 7 §2.3、§2.4、§2.5.2.1（火灾）、附 E、附 CC | `etabs_query_offline` 的 `combinations`、`combination_dependencies` 及实际设计集合；在线 `etabs_get_combination_audit` |
 | 06.07 | 实际设计组合 | — ○ | — ○ | — ○ | `etabs_list_database_tables(contains='Design')` 发现并读 Design Combinations 表 |
-| 06.08 | 下游影响 | — ○ | — ○ | — ○ | `etabs_read_workflow(name='unrun-case-impact')` |
+| 06.08 | 下游影响 | — ○ | — ○ | — ○ | 运行标记、完成状态、组合与间接依赖 |
 
 ## 07 整体指标与稳定
 
 | 子项 | 校核主题 | TCVN / QCVN | Eurocode | ACI / ASCE / IBC | 本仓库 MCP 核心入口 |
 |---|---|---|---|---|---|
-| 07.01 | 周期与振型 | ● TCVN 9386-1 §4.3.3.2.1、§4.3.3.3 | ● EN 1998-1 §4.3.3.2.1、§4.3.3.3、§4.3.3.4 | ● ASCE 7 §12.8.2、§12.6（7-22 已删表 12.6-1） | `etabs_get_results(kind='modal', ...)`、`etabs_read_workflow(name='modal-report')`、`etabs_get_global_results_summary` |
+| 07.01 | 周期与振型 | ● TCVN 9386-1 §4.3.3.2.1、§4.3.3.3 | ● EN 1998-1 §4.3.3.2.1、§4.3.3.3、§4.3.3.4 | ● ASCE 7 §12.8.2、§12.6（7-22 已删表 12.6-1） | `etabs_read_binary_modal`、同轮参与率表；已有导出用 `etabs_get_global_results_summary`，在线可查 `etabs_get_results` |
 | 07.02 | 累计质量参与 | ● TCVN 9386-1 §4.3.3.3.1(3)（≥90% 或 >5%）及 (5) 兜底 | ● EN 1998-1 §4.3.3.3.1(3)（≥90% 或 >5%）及 (5) 兜底 | ● ASCE 7 §12.9.1.1（100% 正文路径 或 ≥90% 替代路径） | 发现并读原生 `Modal Participating Mass Ratios` 表（`etabs_read_binary_modal` 无参与质量） |
-| 07.03 | 层位移和位移角 | ◐ TCVN 9386-1 §4.3.4、§4.4.3.2、§4.4.2.7；2737 附 G | ◐ EN 1998-1 §4.3.4、§4.4.3.2（NDP）、§4.4.2.7；1990 附 A1.4 | ◐ ASCE 7 §12.8.6.1/3/5、§12.12.1/3/5、表 12.12-1；附 CC | `etabs_get_drift_summary`、`etabs_read_workflow(name='story-drift')`、`etabs_get_results(kind='story_drifts', ...)` |
+| 07.03 | 层位移和位移角 | ◐ TCVN 9386-1 §4.3.4、§4.4.3.2、§4.4.2.7；2737 附 G | ◐ EN 1998-1 §4.3.4、§4.4.3.2（NDP）、§4.4.2.7；1990 附 A1.4 | ◐ ASCE 7 §12.8.6.1/3/5、§12.12.1/3/5、表 12.12-1；附 CC | `etabs_compute_story_displacement_metrics`（计算值）、同轮位移表；在线 `etabs_get_drift_summary` / `etabs_get_results` |
 | 07.04 | 扭转与平面不规则 | ● TCVN 9386-1 §4.2.3.2、§4.3.6 | ● EN 1998-1 §4.2.3.2(6)、§4.3.6 | ● ASCE 7 表 12.3-1（7-22 Type 1: >1.2 或单侧 >75%，1.4/1.6 分档） | 发现并读 `Story Max Over Avg Drifts` 与 `Centers of Mass and Rigidity` 表 |
 | 07.05 | 层剪力与剪重比 | ◐ TCVN 9386-1 §4.3.3.2.2、§3.2.2.5 | ◐ EN 1998-1 §4.3.3.2.2、§3.2.2.5 | ◐ ASCE 7 §12.8.1.1（$C_s$ 仅基底）、§12.9.1.4.1 | `etabs_get_results(kind='base_reactions', ...)` + `Story Forces` 表（`etabs_build_offline_story_metrics` 仅静力诊断） |
 | 07.06 | 层刚度和竖向不规则 | ● TCVN 9386-1 §4.2.3.3、§4.3.6、第 5 章转换限制 | ● EN 1998-1 §4.2.3.3、§4.3.6、§5.4.1.2.5/§5.5.1.2.5 | ● ASCE 7 表 12.3-2（7-22 删质量不规则重编号）、§12.3.3.4 | `Story Stiffness` 表（离线层指标工具仅静力诊断） |
@@ -116,14 +116,14 @@
 
 | 子项 | 校核主题 | TCVN / QCVN | Eurocode | ACI / ASCE / IBC | 本仓库 MCP 核心入口 |
 |---|---|---|---|---|---|
-| 08.01 | 设计依据与覆盖项 | ◐ TCVN 5574 第 5/8/10 章；9386-1 第 5 章 | ◐ EN 1992-1-1 第 5–9 章；EN 1998-1 第 5 章（NA） | ◐ ACI 318 第 18、21 章 | `etabs_list_database_tables(contains='Design')` 发现并读 Design Preferences / Overwrites 实表 |
-| 08.02 | 设计对象及结果有效性 | — ○ | — ○ | — ○ | `etabs_list_story_frames`、`etabs_list_pier_labels` + 实表覆盖核对 |
-| 08.03 | 梁 | ● TCVN 5574 §5.2.3–5.2.4/§8.1.2–8.1.4/§10.3；9386-1 §5.4.3.1/§5.5.3.1 | ● EN 1992-1-1 §6.1–6.3/§9.2；EN 1998-1 §5.4.3.1/§5.5.3.1 | ● ACI 318 第 9 章、§22.2/§22.5/§22.7、§18.6 | 发现 Concrete Beam Design Summary 表键，优先复用同源快照或新建快照并记筛选与行数 |
-| 08.04 | 柱 | ● TCVN 5574 §8.1.2（$l_0,\eta$）/§8.1.3/§10.4；9386-1 §5.4.3.2/§5.5.3.2 | ● EN 1992-1-1 §5.8/§6.1–6.2/§9.5；EN 1998-1 §4.4.2.3/§5.4.3.2/§5.5.3.2 | ● ACI 318 第 10 章、§6.6.4、§18.7（含 §18.7.5.6）、§18.8 | 发现 Concrete Column Design Summary 表键后读表或同源快照翻页 |
-| 08.05 | 墙肢 | ● TCVN 5574 §8.1.2–8.1.3/§10.4；9386-1 §5.4.3.4/§5.5.3.4/§5.4.3.5 | ● EN 1992-1-1 §6.1–6.2/§9.6；EN 1998-1 §5.4.3.4/§5.5.3.4/§5.4.3.5 | ● ACI 318 第 11 章、§18.10（§18.10.3.1 上限 $3V_u$、§18.10.4.4 $A_{cv}/A_{cw}$） | 发现 Shear Wall Pier Design Summary 表键 + `etabs_read_workflow(name='wall-pier-diagnosis')` |
+| 08.01 | 设计依据与覆盖项 | ◐ TCVN 5574 第 5/8/10 章；9386-1 第 5 章 | ◐ EN 1992-1-1 第 5–9 章；EN 1998-1 第 5 章（NA） | ◐ ACI 318 第 18、21 章 | Design Preferences / Overwrites；在线 `etabs_get_design_status` 查规范及可用性 |
+| 08.02 | 设计对象及结果有效性 | — ○ | — ○ | — ○ | 应设计集合与 `etabs_export_native_member_design` 的 coverage 逐键对比 |
+| 08.03 | 梁 | ● TCVN 5574 §5.2.3–5.2.4/§8.1.2–8.1.4/§10.3；9386-1 §5.4.3.1/§5.5.3.1 | ● EN 1992-1-1 §6.1–6.3/§9.2；EN 1998-1 §5.4.3.1/§5.5.3.1 | ● ACI 318 第 9 章、§22.2/§22.5/§22.7、§18.6 | 原生梁包络与同轮 Concrete Beam Design Summary 全测站 |
+| 08.04 | 柱 | ● TCVN 5574 §8.1.2（$l_0,\eta$）/§8.1.3/§10.4；9386-1 §5.4.3.2/§5.5.3.2 | ● EN 1992-1-1 §5.8/§6.1–6.2/§9.5；EN 1998-1 §4.4.2.3/§5.4.3.2/§5.5.3.2 | ● ACI 318 第 10 章、§6.6.4、§18.7（含 §18.7.5.6）、§18.8 | 原生柱包络与同轮 Concrete Column Design Summary 全测站 |
+| 08.05 | 墙肢 | ● TCVN 5574 §8.1.2–8.1.3/§10.4；9386-1 §5.4.3.4/§5.5.3.4/§5.4.3.5 | ● EN 1992-1-1 §6.1–6.2/§9.6；EN 1998-1 §5.4.3.4/§5.5.3.4/§5.4.3.5 | ● ACI 318 第 11 章、§18.10（§18.10.3.1 上限 $3V_u$、§18.10.4.4 $A_{cv}/A_{cw}$） | 原生墙肢包络、标签分配、同轮 Shear Wall Pier Design Summary 和详报 |
 | 08.06 | 连梁 | ● TCVN 5574 §8.1.2–8.1.3/§10.3；9386-1 §5.5.3.5 | ● EN 1992-1-1 §6.1–6.2/§9.2；EN 1998-1 §5.5.3.5（双路径） | ● ACI 318 §18.10.7 | 发现 Shear Wall Spandrel Design Summary 表键 + `etabs_list_spandrel_labels` |
-| 08.07 | 正常使用、耐火与构造 | ◐ TCVN 5574 §5.1/§8.2/§10.3–10.4；2737 附 G；**QCVN 06 表 4 & 附 F** | ◐ EN 1992-1-1 §4.4.1/§7.3–7.4/§8；**EN 1992-1-2 §4.5 & 第 5 章（NDP）** | ◐ ACI 318 **§4.11、§20.5.1.1**、§24.2–24.3、第 25 章；**IBC §721 & §722 / ACI 216.1** | 计算书 / 配筋图 / `safe_get_database_table`（板挠度） |
-| 08.08 | 超限报告 | ◐ TCVN 5574 §5.2、§10.3–10.4；9386-1 第 5 章 | ◐ EN 1992-1-1 §9.2/9.5/9.6；EN 1998-1 第 5 章 | ◐ ACI 318 第 9/10/11/18 章 | 同源快照翻页 + [构件超限工作流](../../etabs-workflow/references/member-design-exceedance.md) |
+| 08.07 | 正常使用、耐火与构造 | ◐ TCVN 5574 §5.1/§8.2/§10.3–10.4；2737 附 G；**QCVN 06 表 4 & 附 F** | ◐ EN 1992-1-1 §4.4.1/§7.3–7.4/§8；**EN 1992-1-2 §4.5 & 第 5 章（NDP）** | ◐ ACI 318 **§4.11、§20.5.1.1**、§24.2–24.3、第 25 章；**IBC §721 & §722 / ACI 216.1** | 计算书、配筋图、接收端板挠度证据 |
+| 08.08 | 超限报告 | ◐ TCVN 5574 §5.2、§10.3–10.4；9386-1 第 5 章 | ◐ EN 1992-1-1 §9.2/9.5/9.6；EN 1998-1 第 5 章 | ◐ ACI 318 第 9/10/11/18 章 | 同轮全量覆盖与[构件超限核查](../../etabs-workflow/references/member-design-exceedance.md) |
 
 ## 09 转换层与跨软件传力
 
@@ -133,10 +133,10 @@
 | 09.02 | 建模与边界 | — ○ | — ○ | — ○ | `etabs_get_area_property` + 网格/积分截面设置表 |
 | 09.03 | 传力追踪 | — ○ | — ○ | — ○ | 发现的截面力/柱墙反力表（离线二进制恢复仅实验性，不作合规证据） |
 | 09.04 | 传力平衡 | — ○ | — ○ | — ○ | 同工况/同步骤/同边界/同参考点的表读回对账 |
-| 09.05 | 局部受力（先核体系再核冲切与防火） | ● TCVN 9386-1 第 5 章转换限制；5574 §8.1.6（基本 $0.5h_0$+外围）、§8.1.5 局压；**QCVN 06 表 4/附 F** | ● EN 1998-1 **§5.4.1.2.5/§5.5.1.2.5**；1992-1-1 §6.4（$u_0$ 柱边 / $u_1$ $2d$ / $u_{out}$）、§6.5 STM；**1992-1-2** | ● ASCE 7 **§12.3.3.4**；ACI **§18.7.5.6**、§22.6（基本 $d/2$+外围+$\lambda_s$ 分支）、第 23 章；**IBC 表 601** | `safe_list_database_tables` + `safe_get_database_table`；ETABS 侧发现的截面力/反力表 |
-| 09.06 | 施工与变形差 | — ○ | — ○ | — ○ | `etabs_read_workflow(name='stage-group-audit')` |
-| 09.07 | ETABS 至 SAFE | — ○ | — ○ | — ○ | ETABS 导出设置 + `safe_get_model_info` |
-| 09.08 | SAFE 读回 | — ○ | — ○ | — ○ | `safe_list_story_areas`（定位）+ `safe_get_database_table`（逐板核荷载集/反力/支承位移/自重） |
+| 09.05 | 局部受力（先核体系再核冲切与防火） | ● TCVN 9386-1 第 5 章转换限制；5574 §8.1.6（基本 $0.5h_0$+外围）、§8.1.5 局压；**QCVN 06 表 4/附 F** | ● EN 1998-1 **§5.4.1.2.5/§5.5.1.2.5**；1992-1-1 §6.4（$u_0$ 柱边 / $u_1$ $2d$ / $u_{out}$）、§6.5 STM；**1992-1-2** | ● ASCE 7 **§12.3.3.4**；ACI **§18.7.5.6**、§22.6（基本 $d/2$+外围+$\lambda_s$ 分支）、第 23 章；**IBC 表 601** | 接收端冲切、支承反力、挠度及荷载与 ETABS 截面力/反力同工况对账 |
+| 09.06 | 施工与变形差 | — ○ | — ○ | — ○ | 施工阶段操作、激活与加载顺序、变形差 |
+| 09.07 | ETABS 至 SAFE | — ○ | — ○ | — ○ | ETABS 导出设置及源端清单 |
+| 09.08 | SAFE 读回 | — ○ | — ○ | — ○ | 按 `safe-workflow` 接收证据，逐板核荷载集、反力、支承位移及自重 |
 
 ## 10 校审结论与整改复核
 
@@ -145,7 +145,7 @@
 | 10.01 | 判定 | — ○ | — ○ | — ○ | 见 [判定与交付](../SKILL.md#判定与交付) |
 | 10.02 | 证据 | — ○ | — ○ | — ○ | 同源快照（注筛选/行数）/ 原生表键 / 完整规范编号与页码 |
 | 10.03 | 问题优先级 | — ○ | — ○ | — ○ | — |
-| 10.04 | 关联问题 | — ○ | — ○ | — ○ | `etabs_read_workflow(name='unrun-case-impact')` |
+| 10.04 | 关联问题 | — ○ | — ○ | — ○ | 工况状态、组合及上下游设计依赖 |
 | 10.05 | 整改要求 | — ○ | — ○ | — ○ | 输出整改目标与验收条件，保持只读不解锁（改模须单独授权） |
 | 10.06 | 差异与生效值 | — ○ | — ○ | — ○ | 前后轮同源读回比对 |
 | 10.07 | 复算与销项 | — ○ | — ○ | — ○ | 复算后按原口径回读验证 |
