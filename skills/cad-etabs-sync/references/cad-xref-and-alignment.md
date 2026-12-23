@@ -1,5 +1,22 @@
 # CAD–ETABS 几何解析与外部参照校对技术口径
 
+导出与校对按需任选，不是串行前置步骤。使用离线 E2K 或 `.$et`、目标楼层和不重名的输出路径。无 Core Console 时出图降级为 DXF；读取 DWG 仍需可用的转换环境。
+
+### 离线墙柱平面 DWG 导出与含外参 CAD 墙肢校对叠图 <!-- workflow:cad-wall-plan-sync -->
+
+- `etabs_export_story_wall_plan`：按楼层导出墙柱及墙肢平面，默认输出至源模型目录。
+- `etabs_compare_cad_wall_plan`：直接传宿主图，递归处理只读 XREF 与多级 XCLIP，核对配准及去云线结果，按容差（默认 50 mm）逐肢校对并输出差异报告与分层叠图。
+
+### 离线楼板厚度/开洞平面 DWG 导出与 CAD 校对叠图 <!-- workflow:cad-slab-plan-sync -->
+
+- `etabs_export_story_slab_plan`：按板厚分色填充并标注开洞。
+- `etabs_compare_cad_slab_plan`：核对含外参图纸上的洞口缺失、多余、偏移与 S150、THK200 等板厚标注，输出叠图和 JSON 报告。板厚差不等于板面高差。
+
+### 离线梁平面 DWG 导出与 CAD 梁位/截面校对叠图 <!-- workflow:cad-beam-plan-sync -->
+
+- `etabs_export_story_beam_plan`：导出双线梁宽及截面标注平面。
+- `etabs_compare_cad_beam_plan`：检查宿主图和嵌套外参内的梁线图层、梁位、梁宽与 B300x700、300x600 等截面标注，核实方向与归属，输出叠图和 JSON 报告。
+
 ## 1. ETABS E2K / `.$et` 几何提取口径
 
 - **单位自动换算**：从 `$ CONTROLS` 读取 `UNITS "<force>" "<len>" "<temp>"`，统一将长度单位（`M` / `MM` / `CM` / `FT` / `IN`）换算为 **`mm`**，保留 ETABS 全局坐标原点 `(0, 0)`。

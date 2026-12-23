@@ -33,7 +33,7 @@ description: >-
 
 ### 方式 A：直接调用 ETABS MCP 工具（推荐）
 
-按任务直接选用下列离线工具，无需先导出再校对，也不必重复检查外参。仅在步骤或参数不明确时，按需查阅 `etabs_read_workflow` 的 `cad-wall-plan-sync`、`cad-slab-plan-sync` 或 `cad-beam-plan-sync`。同一批次可复用已确认的口径。
+按任务直接选用下列离线工具，无需先导出再校对。步骤与参数见[梁板墙校对及外参处理](references/cad-xref-and-alignment.md)，同一批次复用已核实的配准和外参。
 
 1. **墙柱平面导出与墙肢校对**：
    - `etabs_export_story_wall_plan(source_path="H:/模型/A.e2k", story="6F")`

@@ -33,7 +33,7 @@ CAD读取入口按实际可用能力选择：先发现当前已连接CAD工具�
 先查离线几何、原生设计包络和同状态快照；缺项先问，不自动联机。以下在线 ETABS 方法仅在获准后使用，优先用已有的专用工具，缺少字段或签名不明再查接口。
 
 1. 用 `etabs_list_database_tables(contains=...)` 发现实际表键，再读取相关连接、截面和分配表。常见检索词为 `Beam Object Connectivity`、`Floor Object Connectivity`、`Wall Object Connectivity`、`Section Properties`；不能假设当前模型一定有该表或同样的列名。
-2. 需要逐对象精确信息时，可通过 `etabs_search_api`、`etabs_describe_api` 查签名，再用白名单 `etabs_call_api` 读取 `FrameObj.GetPoints/GetSection/GetLabelFromName`、`PointObj.GetCoordCartesian`、`AreaObj.GetPoints/GetProperty` 等已允许方法。不要发明 `etabs_export_cad` 等接口。
+2. 需要逐对象精确信息时，可通过 `etabs_search_api`、`etabs_describe_api` 查签名，再用白名单 `etabs_call_api` 读取 `FrameObj.GetPoints/GetSection/GetLabelFromName`、`PointObj.GetCoordCartesian`、`AreaObj.GetPoints/GetProperty` 等已允许方法。平面导出使用已注册的梁、板、墙专用工具，不猜测通用接口名。
 3. 框架数据至少保留：模型、楼层、`UniqueName`、显示标签、I/J 端点、截面属性名、实际尺寸和单位。必要时读取局部轴、插入点与端部偏移；物理梁边线不能只按分析轴线对称偏移。非矩形截面不要强套矩形宽高。
 4. 面对象保留边界节点、楼层、对象类型及洞口标志，区分楼板、墙壳和洞口；墙壳连梁不能因没有框架梁记录就判为漏梁。
 5. CAD 保留文档、实体句柄、类型、图层、块/外参实例路径、原文字和几何。块内实体应使用完整实例路径定位；同一块定义中的句柄不唯一标识所有插入实例。优先读取块属性、文字、多段线及原生实体，截图识别仅作候选线索。

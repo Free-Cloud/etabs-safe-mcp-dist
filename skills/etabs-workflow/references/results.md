@@ -1,5 +1,14 @@
 # 离线查询、快照与在线结果
 
+## 模型身份与输入审查 <!-- workflow:model-audit -->
+
+- `etabs_query_offline`：核实模型、单位和计算批次，只查目标输入及必要依赖，缺项先核对已有快照。以下联机步骤按需且须获准。
+- `etabs_list_instances`：选定现有 PID，不猜测多实例的活动模型。
+- `etabs_get_workflow_context`：记录完整模型路径、单位、锁定及工况状态。
+- `etabs_get_selected_objects`：仅限定选集时重读对象类型及唯一名。涉及分组时查实际施工阶段操作。
+- `etabs_search_api`：仅专用工具不足且接口不明时查属性，用 etabs_describe_api 核对参数和 callable。
+- `etabs_call_api_batch`：按精确 PID 和 expected_model_path 批量只读，逐项检查返回码、ok 和截断。
+
 ## 离线参数与目录
 
 默认离线查询，不枚举进程。同模型、同计算状态的已有快照仍不能补齐时，提示核对保存并先问是否联机。文本目录由 `etabs_query_offline(model_path, dataset='catalog')` 发现：`definitions` 查询文本参数（自动排除 LOG 段落，`keyword` 为精确全词匹配、不分大小写，不是子串），`constraints`、`joint_dofs`、`constraint_dofs` 查询 OUT，`result_index` 查询 Y$$。`catalog` 的 `binary_results` 明示二进制字段尚未作为通用查询开放，二进制走下方离线工具。保留行号、原文及来源哈希；记录条数不等于对象数量。`source_older_than_edb` 为假也不能证明文件配套。
@@ -52,12 +61,13 @@
 
 ## 显示表快照
 
-已有同模型同计算状态的快照直接走第 3 步。创建快照会联机，未获准不执行第 1、2 步。
+### 显示表一次采集与离线翻页 <!-- workflow:table-snapshot -->
 
-1. 从当前实例读取路径、PID，并查询实际表键。先缩小对象组及显示输出范围；本工具沿用当前显示筛选，不会替用户切换工况。
-2. 调用 `etabs_capture_table_snapshot(table_key, expected_model_path, group_name='', pid=...)`。该工具写本地 SQLite，MCP 标注为非只读。导出前后各校验一次模型路径、单位与锁定状态，变化则拒绝发布快照。只在创建阶段连接 ETABS，返回快照标识、来源模型、单位、表头、总行数和时间戳。
-3. 后续调用 `etabs_read_table_snapshot(snapshot_id, offset=0, max_rows=100)`，按 `next_offset` 翻页。`snapshot_id` 必须是创建工具返回的 32 位十六进制标识，不能传路径。每次最多 1000 行，完全读取本地文件；即使 OAPI 正忙，也不等待其互斥锁。
-4. 模型或分析结果改变后旧快照失效；获准后才能重新采集。旧快照的 `live_model_checked=false` 表示未检查当前模型，不是提取失败。
+- `etabs_list_database_tables`：已有同状态快照直接离线读；仅获准新采集时确认 PID、路径、精确表键及显示筛选。
+- `etabs_capture_table_snapshot`：指定 table_key、expected_model_path、pid 和可选 group_name；沿用当前显示筛选，不切换工况。首次导出占用 ETABS，写本地 SQLite。
+- `etabs_read_table_snapshot`：凭同一 snapshot_id 按 next_offset 离线翻页，核对来源、单位、时间戳、筛选和总行数。模型、结果或选集改变后先核实适用范围，未经授权不重采。
+
+采集工具标注为非只读，导出前后校验模型路径、单位与锁定状态，变化则拒绝发布快照。读取时 `snapshot_id` 只接受采集返回的 32 位十六进制标识，不能传路径。默认每页 100 行，最多 1000 行，不等待 OAPI 互斥锁。`live_model_checked=false` 表示未检查当前模型，不是提取失败。
 
 首次导出仍是同步 OAPI 操作，可能使 ETABS 前台暂时无法操作。不要因短时无响应重复提交，也不要宣称异步 MCP 已让 ETABS 本身完全非阻塞。原生 `etabs_get_results` 分页仍会重新获取数组；需要原生精度时，优先少量明确工况或完整摘要。
 

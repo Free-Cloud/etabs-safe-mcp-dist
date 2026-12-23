@@ -1,5 +1,11 @@
 # ETABS 与 SAFE MCP 更新日志
 
+## V1.3.1 · 2026-12-23
+
+- 缺少部分技能参考文件时，流程目录列出缺失标识，其他可用流程仍能读取。升级时请同步服务目录和客户端的技能文件。
+- 工程工作流和注意事项只在 Skill 中维护。ETABS 通用规则归入 `skills/etabs-workflow/SKILL.md`，13 条流程正文归入 `etabs-workflow` 和 `cad-etabs-sync` 已有的 `references/`。
+- MCP 负责工具执行与强制保护，注册数量不变（ETABS 105、SAFE 50）。`etabs_discover_api` 和 `etabs_read_workflow` 保留原接口，供查看器等客户端只读访问服务配套的 `skills/`，不是使用 Skill 的前置步骤。
+
 ## V1.3.0 · 2026-12-23
 
 本版注册 105 个 ETABS 工具（70 在线、35 离线）、50 个 SAFE 在线工具及 13 条内置工作流。查看器独立维护版本号。

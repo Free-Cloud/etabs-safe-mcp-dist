@@ -85,13 +85,16 @@ python -m pip install -r etabs_mcp/requirements.txt -r safe_mcp/requirements.txt
 | Codex | `~/.codex/skills/` |
 | Claude Code | `~/.claude/skills/` |
 
-各客户端独立读取技能目录和 MCP 注册。更新后只同步已选正式目录，再重新加载客户端。
+工程工作流和注意事项只在 Skill 中维护，MCP 负责工具执行与强制保护。ETABS 通用规则见 [etabs-workflow/SKILL.md](skills/etabs-workflow/SKILL.md)，13 条流程正文见 [ETABS 参考资料](skills/etabs-workflow/references/)和 [CAD 参考资料](skills/cad-etabs-sync/references/)。
+
+**复制，不要移动。** 保留仓库或解压根目录中与 `etabs_mcp/` 同级的 `skills/`。查看器等客户端通过 `etabs_discover_api` 和 `etabs_read_workflow` 只读访问这份配套文件，不读取客户端安装目录。使用 Skill 无需先调用这两个接口。升级时一并更新服务和配套 `skills/`，再向各客户端同步已选技能。
 
 ## 验证安装
 
 1. **注册**：按服务查看 MCP `tools/list`，不要按客户端合并后的总数判断。统一分组接口版本应为 ETABS 105 个工具（70 在线 + 35 离线，含 `etabs_edit_groups_in_copy`），SAFE 50 个在线工具。源码可用 `python -B scripts/build_pyd.py --catalog` 仅列注册清单，不构建；二进制包对照 `BUILD_INFO.json` 的 `catalog`。若不符，核对解释器、工作目录和加载版本。
-2. **工作流和程序集**：`etabs_discover_api` 离线列出 13 条工作流和保护规则；`etabs_search_api`、`etabs_describe_api` 检查本机 DLL 定位与反射。能查工作流不代表已挂接模型。
-3. **模型挂接（按需、须授权）**：`etabs_list_instances` / `safe_list_instances` 只验证运行对象表枚举；用明确 PID 调用 `etabs_get_model_info` / `safe_get_model_info` 核对路径、锁定状态和单位。ETABS 参数和数据默认先离线取，缺项提示核对保存并询问是否在线补查，不自动联机。指定工况不存在时不自动替换。
+2. **技能**：确认客户端能读取所选技能的 `SKILL.md` 和引用的 `references/` 文件。
+3. **兼容接口与程序集（可选）**：`etabs_discover_api` 离线列出 13 条流程，`etabs_read_workflow` 按标识读取正文。若缺项，检查服务旁的 `skills/` 是否完整、版本是否匹配。`etabs_search_api`、`etabs_describe_api` 可验证本机 DLL 定位与反射。这些检查不挂接模型。
+4. **模型挂接（按需、须授权）**：`etabs_list_instances` / `safe_list_instances` 只验证运行对象表枚举；用明确 PID 调用 `etabs_get_model_info` / `safe_get_model_info` 核对路径、锁定状态和单位。
 
 ## 重载
 

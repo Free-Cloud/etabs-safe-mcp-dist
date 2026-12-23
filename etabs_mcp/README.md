@@ -4,28 +4,11 @@
 
 ## 使用入口
 
-- 用户未指定通道时，模型参数和数据默认离线查询，先读模型及伴随文件、同模型同计算状态的快照。缺项先说明缺失字段并提示核对最新修改是否保存；可在线补查时先询问，未经同意不联机。缺项不填零，来源冲突时分列。
-- **指定工况不存在时报告缺失，不自动替换**。不要改用首个静力工况或近似名称。
-- 实际工具及参数以服务 MCP `tools/list` 为准；工作流由 `etabs_discover_api` 列出，按返回标识调用 `etabs_read_workflow`。梁转墙壳与副本验证归入 [etabs-workflow](../skills/etabs-workflow/SKILL.md)。
+工程工作流和注意事项只在 Skill 中维护。通用规则见 [etabs-workflow/SKILL.md](../skills/etabs-workflow/SKILL.md)，13 条流程正文见 [ETABS 参考资料](../skills/etabs-workflow/references/)和 [CAD 参考资料](../skills/cad-etabs-sync/references/)。结构与防火规范校审见 [etabs-model-auditing](../skills/etabs-model-auditing/SKILL.md)。
 
-### 专项离线能力
+MCP 负责工具执行与强制保护，工具及参数以 `tools/list` 为准。`etabs_discover_api` 和 `etabs_read_workflow` 保留原接口，供查看器等客户端只读访问与 `etabs_mcp/` 同级的 `skills/`。使用 Skill 无需先调用这两个工具。
 
-- **ETABS 23.3.1 原生离线构件取数与设计包络（6 个工具，须本机相邻 `ETABS_SAFE_SlabImporter` 与 ETABS 23.3.1 DLL）**：`etabs_export_native_strip_forces`、`etabs_export_native_member_design`（柱/梁/墙肢/连梁）、`etabs_export_native_pier_leg_forces`、`etabs_export_native_column_forces`、`etabs_export_native_beam_forces`、`etabs_export_native_spandrel_forces`。
-- **组合墙离线试算、PROKON 计算书与工程详图（3 个工具）**：`etabs_design_composite_pier_offline`、`etabs_generate_prokon_calcsheet`、`etabs_detail_composite_wall_offline`。
-- **离线 CAD 墙柱/楼板/梁平面导出与校对（共 6 个工具 + 3 个工作流）**：在 `etabs_export_story_wall_plan` / `etabs_compare_cad_wall_plan` 基础上新增 `etabs_export_story_slab_plan`、`etabs_compare_cad_slab_plan`、`etabs_export_story_beam_plan`、`etabs_compare_cad_beam_plan` 及 `cad-slab-plan-sync` / `cad-beam-plan-sync`，并升级 XREF/XCLIP 为标准 2D 仿射矩阵与 `XClip` WCS 路径。
-
-### 墙柱平面图示例
-
-用 `etabs_read_workflow(name='cad-wall-plan-sync')` 查阅步骤，以下操作不挂接 ETABS：
-
-- `etabs_export_story_wall_plan`：读取离线 `.e2k`/`.$et`（或同目录 `.edb` 对应文本），自动完成转角墙半厚合并、轴网筛选、尺寸标注、填充与构件统计表生成，调用本机 `accoreconsole.exe` 导出 AutoCAD 2013 DWG（支持通过 `ETABS_CAD_ACCORECONSOLE` 指定路径；未检测到或转换失败时自动降级输出 `.dxf`），默认写入源模型同目录。
-- `etabs_compare_cad_wall_plan`：只读复制 CAD 宿主图与可达网络外部参照到纯 ASCII 临时目录，递归展开多层嵌套 `XREF` 及 `SPATIAL_FILTER`（`XCLIP`）裁剪边界，按默认 `50 mm` 容差与默认去原图云线规则逐肢比对墙肢长度/墙厚及框架柱截面，输出分层叠图 DWG/DXF、预览 PNG 与差异报告 JSON。
-
-`wall-pier-diagnosis` 用于核查墙肢与支承。只读白名单可查面对象的墙肢、连梁标签和边约束存在标志。`etabs_search_api` 与 `etabs_describe_api` 读取本机程序集，在线 OAPI 忙时仍可使用。
-
-## 当前工具与工作流清单（105 个工具 + 13 条内置工作流）
-
-配套技能：[etabs-workflow](../skills/etabs-workflow/)、[etabs-model-auditing](../skills/etabs-model-auditing/) 和 [cad-etabs-sync](../skills/cad-etabs-sync/)。工作流索引可离线查阅，不代表其中的在线操作已获授权。
+## 当前工具清单（105 个工具）
 
 ### 一、在线通道工具（70 个，串行线程 + 命名互斥锁）
 
@@ -47,15 +30,12 @@
    - `etabs_call_api` / `etabs_call_api_batch`：通过精确白名单只读调用 OAPI（批量支持 1～20 项，非零返回码停止，数组统一分页）。
 9. **受控修改与求解（8 个）**：
    - `etabs_apply_database_table_edit`（强制另存 `_修改副本`）、`etabs_assign_locked_labels`（锁定模型指定 Pier/Spandrel 并支持回滚）、`etabs_delete_frame_in_copy`、`etabs_set_run_case_flags`、`etabs_unlock_model`、`etabs_save_model`、`etabs_run_analysis`。
-   - `etabs_edit_groups_in_copy(expected_model_path, pid, create_groups, delete_groups, additions, removals, confirm_edit=true)`：在副本中建组、删组、添加或移除成员。一次可处理多组，不限组数。先用离线 `group_usage` 核对实际用途、成员及工况引用（含施工阶段），不按名称、前缀或编号判断。`create_groups` / `delete_groups` 传组名列表；`additions` / `removals` 每项指定 `object_type`、`object_name`（唯一名）和 `group`。删组会移除成员关系，不删除构件、不改写工况引用。工具不解锁、不求解，回读后保存副本。
+   - `etabs_edit_groups_in_copy(expected_model_path, pid, create_groups, delete_groups, additions, removals, confirm_edit=true)`：在副本中建组、删组、添加或移除成员。一次可处理多组，不限组数。`create_groups` / `delete_groups` 传组名列表；`additions` / `removals` 每项指定 `object_type`、`object_name`（唯一名）和 `group`。删组会移除成员关系，不删除构件、不改写工况引用。工具不解锁、不求解，回读后保存副本。
 - **受控建模（6 个）**：`etabs_launch_instance`（启动隔离实例并核对进程归属）、`etabs_new_blank_model`（仅限本次启动的空白实例，`InitializeNewModel` + `NewBlank` + `File.Save`）、`etabs_add_point`（`PointObj.AddCartesian`）、`etabs_add_frame_by_coord`（`FrameObj.AddByCoord`）、`etabs_add_frame_by_point`（`FrameObj.AddByPoint`）、`etabs_set_stories`（`Story.SetStories_2`）。均为严格受控子集：显式确认参数、拒绝锁定模型、写后回读核对，不是通用 OAPI 写通道。
 - **设计状态与执行（2 个）**：`etabs_get_design_status` 只读汇总工况、结果可用性与钢/混凝土设计规范。`etabs_start_design` 支持 `steel`、`concrete`、`concrete_slab`、`composite_beam`、`composite_column`，需 `confirm_design=true`，不改变规范或组合、不自动保存。没有独立剪力墙设计启动工具。
   - 分析状态预检：仅启用或运行标志未知的未完成工况（状态非 4）会阻止启动；明确停用的工况不因未完成而一概阻止。
-  - 另核目标设计组合、叶子工况及初始、模态等实际依赖；停用不代表无引用。启动成功不等于已有可用结果，须回读核实。
 
 ### 二、离线通道工具（35 个，`csi_access=False`，不挂接 ETABS、不占互斥锁）
-
-按返回信息保留来源、文件指纹和 `freshness`，时效未知不等于当前模型已验证。
 
 1. **文本、二进制与整体指标（14 个）**：
    - `etabs_query_offline`：直读 `.$et` / `.e2k` / `.OUT` / `.Y$$`（含 `catalog` / `definitions` / `combinations` / `combination_dependencies`）。可用 `load_case_details` / `function_details` 按名称取工况与函数的完整明细。
@@ -79,32 +59,12 @@
    - `etabs_detail_composite_wall_offline`：组合墙实模试配排筋、TCVN 9386:2012 边缘约束筛查、全同端精确 PMM 闭环与 DXF R2010 工程详图生成。
 4. **离线 CAD 墙/板/梁平面导出与校对（6 个）**：
    - `etabs_export_story_wall_plan` / `etabs_compare_cad_wall_plan`、`etabs_export_story_slab_plan` / `etabs_compare_cad_slab_plan`、`etabs_export_story_beam_plan` / `etabs_compare_cad_beam_plan`（2D 仿射矩阵 + `XClip` WCS 路径、默认去云线、无 `accoreconsole.exe` 自动降级 DXF）。
-   - 板厚仅用于分色和标注校对，不按板厚推断降板。CAD 输出拒绝覆盖已有文件，包括降级的 DXF 和配套报告；冲突时换用新路径。
+   - CAD 输出拒绝覆盖已有文件，包括降级的 DXF 和配套报告。
 5. **快照、查看器与接口目录查询（6 个）**：
    - `etabs_read_table_snapshot`：离线翻页读取本地 SQLite 快照。
-   - `etabs_discover_api` / `etabs_read_workflow`：离线列出并读取内置工作流与保护规则。
+   - `etabs_discover_api` / `etabs_read_workflow`：只读兼容接口，分别列出配套 Skill 的流程目录和按标识读取正文。
    - `etabs_open_webapp`：启动或复用本机 127.0.0.1 只读网页查看器并返回地址；不连接 ETABS、不修改模型。
    - `etabs_search_api` / `etabs_describe_api`：反射本机 ETABS DLL 查询方法签名、枚举与只读白名单标记。
-
-### 三、内置中文工作流（以 `etabs_discover_api` 为准）
-
-| 序号 | 工作流标识 | 中文名称 |
-|---|---|---|
-| 1 | `model-audit` | 模型身份与输入审查 |
-| 2 | `modal-report` | 周期与质量参与率 |
-| 3 | `story-drift` | 层间位移角完整极值 |
-| 4 | `spectrum-audit` | 反应谱输入与组合审查 |
-| 5 | `table-snapshot` | 显示表一次采集与离线翻页 |
-| 6 | `locked-labels` | 锁定模型的墙肢与连梁标签 |
-| 7 | `stage-group-audit` | 选中梁墙的分组与施工阶段替换截面 |
-| 8 | `unrun-case-impact` | 未运行工况对指定组合的影响 |
-| 9 | `wall-pier-diagnosis` | 墙肢抗剪详报、设计高度与实际支承排查 |
-| 10 | `cad-wall-plan-sync` | 离线墙柱平面 DWG 导出与含外参 CAD 墙肢校对叠图 |
-| 11 | `cad-slab-plan-sync` | 离线楼板厚度/开洞平面 DWG 导出与 CAD 校对叠图 |
-| 12 | `cad-beam-plan-sync` | 离线梁平面 DWG 导出与 CAD 梁位/截面校对叠图 |
-| 13 | `story-drift-computed` | 离线原生节点位移计算层间位移角与位移统计 |
-
-当系统同时运行多个 ETABS 实例时，除实例列表外的在线工具必须传入明确的 `pid`，避免读取错误模型。
 
 ## 环境要求
 
@@ -130,19 +90,11 @@ python -m etabs_mcp.server
 
 客户端绑定及重载见[仓库入口](../README.md)。`python -m etabs_mcp.server` 需要从当前仓库导入模块。用目标客户端的实际注册与工具返回验证加载来源。
 
-## 推荐写入顺序
-
-1. 调用 `etabs_list_instances` 和 `etabs_get_model_info`，记录 PID 与完整模型路径。
-2. 源模型已锁定时，表修改工具要求显式传入 `confirm_unlock_copy=true`。确认前会在另存操作前停止。
-3. 从当前编辑表取得完整可编辑字段键、记录和版本。`etabs_get_database_table` 返回的是显示表，可用于查现值和比对结果。
-4. 调用 `etabs_apply_database_table_edit`。工具先核验编辑字段键、表版本及记录范围，再生成不重名的工作副本。仅在指定 `confirm_unlock_copy=true` 时调用副本解锁接口。
-5. 检查 `applied`、错误数量、警告数量和 `import_log`；确认成功后调用 `etabs_save_model` 保存当前工作副本。
-6. 调用 `etabs_run_analysis` 时设置 `confirm_run=true`，分析完成后重新读取结果表核验。
-
 ## 安全边界
 
+- 源模型已锁定时，`etabs_apply_database_table_edit` 未收到 `confirm_unlock_copy=true` 会在另存前停止；确认后仅解锁副本。`etabs_run_analysis` 另需 `confirm_run=true`。
 - 实时数据标记为 ETABS OAPI；显示表快照单独标记来源及提取时间，不代表当前模型。
-- 多实例不自动猜测目标进程。
+- 多实例时，除实例列表外的在线工具要求明确的 `pid`，不自动猜测目标进程。
 - 表查询校验 ETABS 返回码，并明确报告总行数、返回行数和截断状态。
 - 所有写操作都必须提供与当前模型完全一致的 `expected_model_path` 和显式确认参数。
 - `etabs_save_model` 覆盖既有模型文件（含原位保存）必须额外设置 `overwrite=true`。此授权不适用于 CAD 输出。

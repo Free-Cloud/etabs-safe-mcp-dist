@@ -17,7 +17,7 @@
   </rdf:RDF>
  </metadata>
  <title>ETABS &amp; SAFE MCP 系统架构总览</title>
-<desc>4 项正式技能，13 条内置工作流。ETABS 105 个工具（70 在线 + 35 离线），SAFE 独立提供 50 个在线工具。</desc>
+<desc>4 项正式技能，13 条工作流由技能维护。ETABS 105 个工具（70 在线 + 35 离线），SAFE 独立提供 50 个在线工具。</desc>
 <defs>
   <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
  </defs>
@@ -175,7 +175,7 @@ z
 " clip-path="url(#p5d5e294164)" style="fill: #0f766e"/>
    </g>
    <g id="text_1">
-    <!-- 第 1 层 · AI 助手与 4 项正式技能 · 13 条内置工作流 -->
+    <!-- 第 1 层 · AI 助手与 4 项正式技能 · 13 条工作流由技能维护 -->
     <g style="fill: #1e3a8a" transform="translate(39.974400 102.861617) scale(0.005371094 -0.005371094)">
      <defs>
       <path id="MicrosoftYaHei-Bold-7b2c" d="M 1113 5347 

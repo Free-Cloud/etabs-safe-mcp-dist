@@ -10,9 +10,15 @@
 
 ## 锁定模型的 Pier 和 Spandrel
 
-读取实际 PID、完整路径和锁定状态。按对象类型、唯一编号、楼层、构件编号确认映射，记录工况状态和运行标志。需要验证结果保留时，记录同一工况、同一单位下的基底反力等原生结果。
+### 锁定模型的墙肢与连梁标签 <!-- workflow:locked-labels -->
 
-`expected_model_path` 必须精确等于 OAPI 返回的当前路径。若该值是同名 `.$et`，配对 `.edb` 存在时仍可调用，工具接受该路径并要求模型处于锁定状态；保存后才允许返回 `.edb` 或 `.$et` 之一。先调用 `etabs_assign_locked_labels` 预览，核对变更数量和新增定义。写入用 `confirm_write=true`，获准保存时在同一次调用中传 `save_in_place=true`；`new_spandrels_multistory` 只作用于新建的 Spandrel。写入失败时工具逐项回滚已写标签并删除新建定义，回滚错误会列在异常消息中。随后回读分配表、锁定状态和工况。ETABS 可能报告同目录同名的 `.$et`，后续只读查询采用实际返回路径。若调用中断或报路径不匹配，先核验已执行的变更，再判断是否重试。避免显式保存到配对 EDB、重新打开或重算。只回读运行中的模型时，报告中注明验证范围。
+- `etabs_list_instances`：选定 PID，核对完整路径和锁定状态，不解锁。
+- `etabs_get_workflow_context`：记录工况状态和运行标志。需验证结果保留时记录同一单位、同一工况的原生结果。
+- `etabs_assign_locked_labels`：按类型、唯一名、楼层、构件编号及目标 Pier/Spandrel 预览；核对变更和新增定义。获准写入用 confirm_write=true；另获原位保存授权时同次传 save_in_place=true。
+- `etabs_get_model_info`：回读锁定及路径。原位保存后可返回同目录同名 .$et，使用实际路径，不另存覆盖配对 EDB 或重开。
+- `etabs_get_database_table`：逐件回读标签并核对工况与选定结果。中断后先核查现场再决定是否重试。
+
+`expected_model_path` 必须精确等于 OAPI 返回的当前路径。若该值是同名 `.$et`，配对 `.edb` 存在时仍可调用，工具接受该路径并要求模型处于锁定状态；保存后才允许返回 `.edb` 或 `.$et` 之一。`new_spandrels_multistory` 只作用于新建的 Spandrel。写入失败时工具逐项回滚已写标签并删除新建定义，回滚错误会列在异常消息中。只回读运行中的模型时，报告中注明验证范围。
 
 ## 已满足上述条件时的表编辑流程
 
@@ -32,7 +38,16 @@
 
 ## 组管理与阶段替换
 
-先核对实际阶段操作（加入/移除、加载、改变截面或修正）、组及直接对象、目标截面、有效属性和下游继承。检查其他阶段、工况、设计及输出用途引用。**禁止按命名、前后缀或编号推断用途，不限定组名和组数**，不假定一个截面只对应一个组。自动整理时保留有效施工组，不擅删用途不明或仍被引用的组；明确指定删除时列出关联影响，按授权范围执行，不自动改写相关工况。逐件列出原组集、新建/删除、漏项/误入及保留理由。离线用 `etabs_query_offline(model_path, dataset='group_usage', keyword='完整组名')` 查工况、阶段、操作、参数和原文（省略 keyword 查全组，按 next_offset 翻页），再核对定义和同状态成员记录。未识别引用不代表未使用；实时选集或获准补查时再按唯一名读完整组集。
+### 选中梁墙的分组与施工阶段替换截面 <!-- workflow:stage-group-audit -->
+
+- `etabs_query_offline`：用 dataset='group_usage'、keyword=完整组名查工况、阶段、操作、参数和原文（省略 keyword 查全组，按 next_offset 翻页）。核对定义、同状态成员、目标与原截面及有效修正；不按组名推断折减，未识别引用不等于未使用。纯离线到此，缺项先询问。
+- `etabs_get_workflow_context`：仅实时选集、获准补查或修改时，核对 PID、路径、单位及锁定状态。
+- `etabs_get_selected_objects`：限定选集时冻结类型和唯一名。
+- `etabs_call_api_batch`：按 FrameObj 或 AreaObj 的 GetGroupAssign 读取完整组集，Name 传唯一名，一并查楼层标签和原截面。逐项核对返回码与分页。
+- `etabs_list_database_tables`：确认当前模型施工阶段操作表的真实键。
+- `etabs_get_database_table`：逐件对照加入、移除、加载、改变截面或修正及后续继承，列误入、漏入、冲突与保留理由。删除前查其他阶段、设计、截面切割和输出引用；获明确授权后才用 etabs_edit_groups_in_copy。
+
+不限定用户组名和组数，不假定一个构件或截面只对应一个组。自动整理时保留有效施工组，不擅删用途不明或仍被引用的组；明确指定删除时列出关联影响，不自动改写相关工况。
 
 组定义和成员变更只用 `etabs_edit_groups_in_copy(expected_model_path,pid,create_groups,delete_groups,additions,removals,confirm_edit=true)`。`create_groups`、`delete_groups` 传实际组名列表，`additions`、`removals` 每条必填 `object_type`（Point/Frame/Area/Link/Tendon）、`object_name`（唯一名）、`group`（确切组名），梁墙可附 `expected_label`、`expected_story`、`expected_section`。无改动的列表可省略。不要将成员移出误作删除组。先核对授权、锁定与操作冲突；当前服务未提供统一工具或无法满足锁定约束时只交差异清单，不绕过。切换后复核 PID、实际副本路径、完整组目录、逐件组集和相关阶段引用，保留非目标成员，另核落盘状态。组变更不等于阶段替换已经生效。
 

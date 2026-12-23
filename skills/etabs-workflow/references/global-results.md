@@ -4,7 +4,22 @@
 
 ## 快速预览与专项取数
 
-先用模型及伴随文件的适用工具。位移角、最大/平均位移及位移比可用 `etabs_compute_story_displacement_metrics`，注明计算值和 Average 口径差异。`etabs_read_binary_reactions` 的弹簧与支承反力是节点级证据，不将 `raw_solver_component_sums` 当基底反力或用于剪重比。缺项查同模型同计算状态已有导出，不为预览自动采集。需要构件设计或逐站内力转[原生离线工具](offline-forces-metrics.md)。
+### 周期与质量参与率 <!-- workflow:modal-report -->
+
+- `etabs_read_binary_modal`：先核实 EDB 伴随文件、模态工况和覆盖振型，缺项再核对同状态导出。
+- `etabs_get_workflow_context`：获准联机后核对模型及目标模态工况是否完成，勾选运行不等于已有结果。
+- `etabs_get_results`：指定 kind=modal、cases 和 expected_model_path，按工况保留原生振型编号、周期与各向累计质量参与率。
+
+### 离线原生节点位移计算层间位移角与位移统计 <!-- workflow:story-drift-computed -->
+
+- `etabs_compute_story_displacement_metrics`：传 EDB 完整路径、静力工况与 X/Y 方向，由 .Y00 节点位移和 .$et 楼层定义计算各层最大位移角、最大/平均位移和位移比。标明派生值，非软件已存表；历史样本对照不代表本模型一致，尤其要核对平均值口径。
+
+### 层间位移角完整极值 <!-- workflow:story-drift -->
+
+- `etabs_get_workflow_context`：需要原生极值且获准联机时，核实模型路径、工况及完成状态。
+- `etabs_get_drift_summary`：完整扫描指定工况或组合的当前输出范围，逐方向报告极值、控制楼层和节点；恒载、活载分列，核对缺失方向和分析步覆盖。
+
+`etabs_read_binary_reactions` 的弹簧与支承反力是节点级证据，不将 `raw_solver_component_sums` 当基底反力或用于剪重比。缺项查同模型同计算状态已有导出，不为预览自动采集。需要构件设计或逐站内力转[原生离线工具](offline-forces-metrics.md)。
 
 ## 已有导出目录
 
